@@ -278,9 +278,10 @@ test_version_check_refuses_missing_herdr() {
 
 test_workspace_label_primary_home_no_marker() {
   local home
-  home="$TMP_ROOT/primary-home-no-marker"; mkdir -p "$home"
+  home="$TMP_ROOT/primary-home-no-marker"; mkdir -p "$home/config"
+  printf 'ignored-label\n' > "$home/config/workspace-label"
   out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
-  [ "$out" = "firstmate" ] || fail "a primary home (no .fm-secondmate-home marker) should resolve to label 'firstmate', got '$out'"
+  [ "$out" = "firstmate" ] || fail "a primary home (no .fm-secondmate-home marker) should resolve to label 'firstmate' even with an override file, got '$out'"
   pass "fm_backend_herdr_workspace_label: a primary home (no marker) resolves to 'firstmate'"
 }
 
@@ -291,6 +292,31 @@ test_workspace_label_secondmate_home_uses_marker_id() {
   out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
   [ "$out" = "2ndmate-sshhip-h7" ] || fail "a secondmate home should resolve to '2ndmate-<id>', got '$out'"
   pass "fm_backend_herdr_workspace_label: a secondmate home (.fm-secondmate-home) resolves to '2ndmate-<id>'"
+}
+
+test_workspace_label_secondmate_override() {
+  local home
+  home="$TMP_ROOT/secondmate-home-override"; mkdir -p "$home/config"
+  printf 'mvp-mate\n' > "$home/.fm-secondmate-home"
+  printf 'upwork-mate\n' > "$home/config/workspace-label"
+  out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
+  [ "$out" = "upwork-mate" ] || fail "a secondmate home should use its workspace-label override, got '$out'"
+  printf 'new-upwork-mate\n' > "$home/config/workspace-label"
+  out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
+  [ "$out" = "new-upwork-mate" ] || fail "the workspace label should be read fresh from FM_HOME, got '$out'"
+  pass "fm_backend_herdr_workspace_label: a secondmate home uses its display label override"
+}
+
+test_workspace_label_invalid_override_falls_back() {
+  local home value
+  home="$TMP_ROOT/secondmate-home-invalid-override"; mkdir -p "$home/config"
+  printf 'mvp-mate\n' > "$home/.fm-secondmate-home"
+  for value in '' 'two words' $'two\nlines' '-leading-dash' 'unsafe/label'; do
+    printf '%s\n' "$value" > "$home/config/workspace-label"
+    out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
+    [ "$out" = "2ndmate-mvp-mate" ] || fail "an invalid override '$value' should fall back to '2ndmate-mvp-mate', got '$out'"
+  done
+  pass "fm_backend_herdr_workspace_label: invalid overrides fall back to the marker label"
 }
 
 test_workspace_label_secondmate_marker_trims_whitespace() {
@@ -5175,6 +5201,8 @@ test_version_check_refuses_old_protocol
 test_version_check_refuses_missing_herdr
 test_workspace_label_primary_home_no_marker
 test_workspace_label_secondmate_home_uses_marker_id
+test_workspace_label_secondmate_override
+test_workspace_label_invalid_override_falls_back
 test_workspace_label_secondmate_marker_trims_whitespace
 test_workspace_label_empty_marker_falls_back_to_primary
 test_workspace_label_different_secondmates_get_different_labels

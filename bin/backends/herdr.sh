@@ -348,20 +348,32 @@ fm_backend_herdr_presentation_enabled() {  # <config-dir> [<state-dir>]
 # label (docs/herdr-backend.md "Default task container shape"). The PRIMARY home (no
 # secondmate marker) resolves to the constant "firstmate", byte-identical to
 # every pre-existing task's recorded label - no forced migration. A SECONDMATE
-# home resolves to "2ndmate-<secondmate-id>", so its tasks land in their own
-# workspace, obviously distinguishable from the primary's (and from every
-# other secondmate's) in herdr's spaces sidebar. Read fresh from FM_HOME on
-# every call rather than cached at source time: FM_HOME is the home's own
+# home resolves to "2ndmate-<secondmate-id>" unless its optional
+# config/workspace-label contains exactly one safe, non-empty label. Read fresh
+# from FM_HOME on every call rather than cached at source time: FM_HOME is the home's own
 # durable identity, not env plumbing threaded through a call chain, so the
 # label is automatically stable across every respawn/recovery for the life of
 # that home. fm-spawn.sh briefly shadows FM_HOME to a secondmate's own home
 # when the PRIMARY spawns that secondmate (its own process's FM_HOME still
 # names the primary at that point) - see fm-spawn.sh's herdr case arm.
 fm_backend_herdr_workspace_label() {
-  local marker="$FM_HOME/$FM_BACKEND_HERDR_SECONDMATE_MARKER" id
+  local marker="$FM_HOME/$FM_BACKEND_HERDR_SECONDMATE_MARKER" id override_file="$FM_HOME/config/workspace-label"
+  local override='' line count
   if [ -f "$marker" ]; then
     id=$(tr -d '[:space:]' < "$marker" 2>/dev/null)
     if [ -n "$id" ]; then
+      if [ -f "$override_file" ] && [ -r "$override_file" ]; then
+        count=0
+        while IFS= read -r line || [ -n "$line" ]; do
+          count=$((count + 1))
+          [ "$count" -eq 1 ] || break
+          override=$line
+        done < "$override_file"
+        if [ "$count" -eq 1 ] && [[ $override =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+          printf '%s' "$override"
+          return 0
+        fi
+      fi
       printf '2ndmate-%s' "$id"
       return 0
     fi
