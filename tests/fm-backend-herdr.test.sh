@@ -278,9 +278,10 @@ test_version_check_refuses_missing_herdr() {
 
 test_workspace_label_primary_home_no_marker() {
   local home
-  home="$TMP_ROOT/primary-home-no-marker"; mkdir -p "$home"
+  home="$TMP_ROOT/primary-home-no-marker"; mkdir -p "$home/config"
+  printf 'ignored-label\n' > "$home/config/workspace-label"
   out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
-  [ "$out" = "firstmate" ] || fail "a primary home (no .fm-secondmate-home marker) should resolve to label 'firstmate', got '$out'"
+  [ "$out" = "firstmate" ] || fail "a primary home (no .fm-secondmate-home marker) should resolve to label 'firstmate' even with an override file, got '$out'"
   pass "fm_backend_herdr_workspace_label: a primary home (no marker) resolves to 'firstmate'"
 }
 
@@ -291,6 +292,31 @@ test_workspace_label_secondmate_home_uses_marker_id() {
   out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
   [ "$out" = "2ndmate-sshhip-h7" ] || fail "a secondmate home should resolve to '2ndmate-<id>', got '$out'"
   pass "fm_backend_herdr_workspace_label: a secondmate home (.fm-secondmate-home) resolves to '2ndmate-<id>'"
+}
+
+test_workspace_label_secondmate_override() {
+  local home
+  home="$TMP_ROOT/secondmate-home-override"; mkdir -p "$home/config"
+  printf 'mvp-mate\n' > "$home/.fm-secondmate-home"
+  printf 'upwork-mate\n' > "$home/config/workspace-label"
+  out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
+  [ "$out" = "upwork-mate" ] || fail "a secondmate home should use its workspace-label override, got '$out'"
+  printf 'new-upwork-mate\n' > "$home/config/workspace-label"
+  out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
+  [ "$out" = "new-upwork-mate" ] || fail "the workspace label should be read fresh from FM_HOME, got '$out'"
+  pass "fm_backend_herdr_workspace_label: a secondmate home uses its display label override"
+}
+
+test_workspace_label_invalid_override_falls_back() {
+  local home value
+  home="$TMP_ROOT/secondmate-home-invalid-override"; mkdir -p "$home/config"
+  printf 'mvp-mate\n' > "$home/.fm-secondmate-home"
+  for value in '' 'two words' $'two\nlines' '-leading-dash' 'unsafe/label'; do
+    printf '%s\n' "$value" > "$home/config/workspace-label"
+    out=$( FM_HOME="$home" bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_workspace_label' "$ROOT" )
+    [ "$out" = "2ndmate-mvp-mate" ] || fail "an invalid override '$value' should fall back to '2ndmate-mvp-mate', got '$out'"
+  done
+  pass "fm_backend_herdr_workspace_label: invalid overrides fall back to the marker label"
 }
 
 test_workspace_label_secondmate_marker_trims_whitespace() {
@@ -3025,6 +3051,50 @@ SH
   pass "herdr presentation ordering: secondmate children append under their owning parent block"
 }
 
+projection_order_override_run() {  # <dir> <fm-home> -> sets out, status
+  local dir=$1 home=$2 resp="$1/responses" mover="$1/mover" fb
+  mkdir -p "$resp"; : > "$dir/log"; : > "$dir/mover.log"
+  printf '%s\n' '{"result":{"workspaces":[{"workspace_id":"w1","label":"firstmate"},{"workspace_id":"w2","label":"└ primary · p:AbCdEfGhIjKlMnOpQrStUv"},{"workspace_id":"w3","label":"upwork-mate"},{"workspace_id":"w4","label":"└ upwork-child · p:QqWwEeRrTtYyUuIiOoPpAa"},{"workspace_id":"w5","label":"└ new-primary · p:ZyXwVuTsRqPoNmLkJiHgFe"}]}}' > "$resp/1.out"
+  printf '%s\n' '{"client":{"version":"0.7.4","protocol":16},"server":{"running":true}}' > "$resp/2.out"
+  # shellcheck disable=SC2016
+  printf '%s\n' '{"schemas":{"request":{"oneOf":[{"properties":{"method":{"const":"workspace.move"}}}],"$defs":{"WorkspaceMoveParams":{"required":["workspace_id","insert_index"],"properties":{"insert_index":{"type":"integer"}}}}}}}' > "$resp/3.out"
+  printf '%s\n' '{"sessions":[{"name":"fmtest","running":true,"socket_path":"/tmp/fmtest.sock"}]}' > "$resp/4.out"
+  cat > "$mover" <<'SH'
+#!/usr/bin/env bash
+printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$FM_FAKE_MOVER_LOG"
+printf '%s\n' '{"id":"fm-workspace-move","result":{"type":"workspace_list","workspaces":[{"workspace_id":"w1","label":"firstmate"},{"workspace_id":"w2","label":"└ primary · p:AbCdEfGhIjKlMnOpQrStUv"},{"workspace_id":"w5","label":"└ new-primary · p:ZyXwVuTsRqPoNmLkJiHgFe"},{"workspace_id":"w3","label":"upwork-mate"},{"workspace_id":"w4","label":"└ upwork-child · p:QqWwEeRrTtYyUuIiOoPpAa"}]}}'
+SH
+  chmod +x "$mover"
+  fb=$(make_herdr_fakebin "$dir")
+  out=$(PATH="$fb:$PATH" FM_HOME="$home" FM_HERDR_LOG="$dir/log" FM_HERDR_RESPONSES="$resp" FM_HERDR_SCRIPT_STATUS=1 \
+    FM_BACKEND_HERDR_WORKSPACE_MOVER="$mover" FM_FAKE_MOVER_LOG="$dir/mover.log" \
+    bash -c '. "$0/bin/backends/herdr.sh"; fm_backend_herdr_projection_focus_snapshot() { printf "w3\tw3:t1"; }; fm_backend_herdr_projection_focus_restore() { return 0; }; fm_backend_herdr_projection_order_best_effort fmtest w5 firstmate' "$ROOT" 2>&1)
+  status=$?
+}
+
+test_projection_order_recognizes_registered_secondmate_override_label() {
+  local base primary bare secondmate out status
+  base="$TMP_ROOT/projection-order-override-label"
+  primary="$base/primary"; bare="$base/bare-primary"; secondmate="$base/mvp-mate"
+  mkdir -p "$primary/data" "$bare/data" "$secondmate/config"
+  printf 'mvp-mate\n' > "$secondmate/.fm-secondmate-home"
+  printf 'upwork-mate\n' > "$secondmate/config/workspace-label"
+  printf -- '- mvp-mate - Upwork MVP builds (home: %s; scope: upwork work; projects: none; added 2026-12-01)\n' \
+    "$secondmate" > "$primary/data/secondmates.md"
+
+  projection_order_override_run "$base/registered" "$primary"
+  [ "$status" -eq 0 ] || fail "override-label ordering must not fail the spawn: $out"
+  [ -z "$out" ] || fail "a registered secondmate's override label made the layout ambiguous: $out"
+  [ "$(cat "$base/registered/mover.log")" = "$(cd /tmp && pwd -P)/fmtest.sock"$'\t'"w5"$'\t'"2" ] \
+    || fail "primary child was not inserted before the renamed secondmate's block: $(cat "$base/registered/mover.log")"
+
+  projection_order_override_run "$base/unregistered" "$bare"
+  [ "$status" -eq 0 ] || fail "unregistered ordering must not fail the spawn: $out"
+  assert_contains "$out" "ambiguous workspace layout" "an unregistered non-home label must stay foreign"
+  [ ! -s "$base/unregistered/mover.log" ] || fail "an unregistered non-home label allowed workspace.move"
+  pass "herdr presentation ordering: a registered secondmate's override label is a top-level home parent"
+}
+
 test_projection_order_foreign_legacy_child_is_read_only() {
   local dir log resp fb mover out status
   dir="$TMP_ROOT/projection-order-foreign-legacy"; mkdir -p "$dir/responses"
@@ -5175,6 +5245,8 @@ test_version_check_refuses_old_protocol
 test_version_check_refuses_missing_herdr
 test_workspace_label_primary_home_no_marker
 test_workspace_label_secondmate_home_uses_marker_id
+test_workspace_label_secondmate_override
+test_workspace_label_invalid_override_falls_back
 test_workspace_label_secondmate_marker_trims_whitespace
 test_workspace_label_empty_marker_falls_back_to_primary
 test_workspace_label_different_secondmates_get_different_labels
@@ -5281,6 +5353,7 @@ test_projection_seeded_prune_refuses_active_tab
 test_projection_label_builder_uses_corner_and_strips_owner_prefixes
 test_projection_order_moves_only_exact_new_workspace_and_preserves_relative_order
 test_projection_order_secondmate_parent_block
+test_projection_order_recognizes_registered_secondmate_override_label
 test_projection_order_foreign_legacy_child_is_read_only
 test_projection_order_allows_intervening_parent_child_block
 test_projection_order_human_spaces_never_move_targets
