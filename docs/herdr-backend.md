@@ -117,6 +117,7 @@ Protocol 16 exposes `workspace.move` over the named session socket but no CLI su
 `bin/backends/herdr-workspace-move.py` sends only that whitelisted method and verifies the complete returned workspace order.
 Projected children are placed in one contiguous block immediately after their owning home when the session layout, protocol, socket, `python3`, and machine-private per-session lock are all verifiable.
 Existing legacy child labels may extend an already adjacent block read-only but are never renamed or migrated.
+Ordering recognizes `firstmate`, `2ndmate-<id>`, and the `config/workspace-label` override of every local secondmate home registered in this home's or its local parent's `data/secondmates.md` as home workspaces.
 A foreign, ambiguous, detached, or manually interleaved child makes ordering skip with a warning rather than rewriting the layout.
 
 Ordering failure never fails the task spawn.

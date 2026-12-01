@@ -1465,11 +1465,42 @@ fm_backend_herdr_pane_idle_shell_sample() {  # <session> <pane-id>
   printf '%s\n' "$shell_pid"
 }
 
+# fm_backend_herdr_projection_home_labels: print, one per line, the
+# fm_backend_herdr_workspace_label of every local secondmate home registered
+# in this home's data/secondmates.md and, for a secondmate home with a local
+# parent binding, in that parent's registry. Projection ordering uses these
+# to recognize a sibling home whose workspace carries a config/workspace-label
+# override instead of 2ndmate-<id>. Unreadable or remote records are skipped.
+fm_backend_herdr_projection_home_labels() {
+  (
+    declare -F secondmate_registry_parse_line >/dev/null 2>&1 \
+      || . "$FM_BACKEND_HERDR_ROOT/bin/fm-secondmate-registry-lib.sh" || exit 0
+    declare -F fm_secondmate_parent_record_parse >/dev/null 2>&1 \
+      || . "$FM_BACKEND_HERDR_ROOT/bin/fm-secondmate-parent-lib.sh" || exit 0
+    regs=("${FM_DATA_OVERRIDE:-$FM_HOME/data}/secondmates.md")
+    if fm_secondmate_parent_record_parse "$FM_HOME/.fm-secondmate-parent" 2>/dev/null \
+      && [ -n "$FM_SECONDMATE_PARENT_HOME" ]; then
+      regs+=("$FM_SECONDMATE_PARENT_HOME/data/secondmates.md")
+    fi
+    for reg in "${regs[@]}"; do
+      [ -f "$reg" ] && [ ! -L "$reg" ] || continue
+      while IFS= read -r line || [ -n "$line" ]; do
+        secondmate_registry_parse_line "$line" || continue
+        [ "$SECONDMATE_REGISTRY_REMOTE" -eq 0 ] || continue
+        case "$SECONDMATE_REGISTRY_HOME" in /*) ;; *) continue ;; esac
+        FM_HOME="$SECONDMATE_REGISTRY_HOME" fm_backend_herdr_workspace_label
+        printf '\n'
+      done < "$reg"
+    done
+  )
+}
+
 # fm_backend_herdr_projection_order_best_effort: place the exact workspace id
 # returned by THIS projected create immediately after its owning parent's
 # contiguous child block and before the next parent.
 #
-# <parent-label> is the owning FM_HOME label (firstmate or 2ndmate-<id>).
+# <parent-label> is the owning FM_HOME label (firstmate, 2ndmate-<id>, or its
+# config/workspace-label override).
 # Optional <parent-workspace-id> is that parent's EXACT id, which the caller
 # already resolved from the launching agent's own herdr identity. When given it
 # anchors the owning parent by id, so two workspaces sharing the home label no
@@ -1492,7 +1523,7 @@ fm_backend_herdr_pane_idle_shell_sample() {  # <session> <pane-id>
 # the new id must be byte-identical to the pre-move sequence.
 fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspace-id> <parent-label> [<parent-workspace-id>]
   local session=$1 created=$2 parent=$3 parent_ws=${4:-} list analysis current desired socket mover response move_status focus_before move_capable
-  local before_existing after_existing
+  local before_existing after_existing home_labels
   [ -n "$parent" ] || {
     echo "warning: herdr presentation ordering missing owning parent label; leaving worker in Herdr's current order" >&2
     return 0
@@ -1501,15 +1532,20 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
     echo "warning: herdr presentation ordering could not list workspaces; leaving worker in Herdr's current order" >&2
     return 0
   }
-  analysis=$(printf '%s' "$list" | jq -c --arg created "$created" --arg parent "$parent" --arg parent_ws "$parent_ws" '
+  home_labels=$(fm_backend_herdr_projection_home_labels)
+  analysis=$(printf '%s' "$list" | jq -c --arg created "$created" --arg parent "$parent" --arg parent_ws "$parent_ws" \
+    --arg home_labels "$home_labels" '
     def is_parent:
       if ($parent_ws | length) > 0
       then .workspace_id == $parent_ws
       else (.label | type) == "string" and .label == $parent
       end;
+    def home_labels:
+      [($home_labels | split("\n")[]), $parent | select(length > 0)];
     def is_top_level_parent:
       (.label | type) == "string"
-      and ((.label == "firstmate") or (.label | test("^2ndmate-[^/]+$")));
+      and ((.label == "firstmate") or (.label | test("^2ndmate-[^/]+$"))
+        or (.label as $label | any(home_labels[]; . == $label)));
     def is_new_child:
       (.label | type) == "string"
       and (.label | test("^└ .+ · p:[A-Za-z0-9_-]{22}$"));
