@@ -1,0 +1,60 @@
+=== S1: primary spawns secondmate mvp-mate with config/workspace-label=upwork-mate ===
+fm-spawn rc=0
+  stderr: warning: secondmate mvp-mate sync skipped before launch: primary default-branch commit cannot be resolved
+secondmate pane w1:p2 is in workspace label: 'upwork-mate'
+workspace list:
+  w1	upwork-mate
+PASS - S1 secondmate workspace displays 'upwork-mate' (no 2ndmate-mvp-mate)
+PASS - S1b secondmate launch command ran in its pane
+PASS - S6a spawn inheritance left secondmate override intact ('upwork-mate'); primary's override not pushed
+=== S3: secondmate keeps functioning: crewmate spawned FROM mvp-mate home ===
+fm-spawn rc=0
+  stderr: warning: /tmp/fm-wslabel.SxPxBt/mvp-mate-home/data/cm-u1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+crewmate pane w1:p3 in workspace 'upwork-mate'
+list_live from mvp-mate home:
+  fm-lab-wslabel-2727740:w1:p2	fm-mvp-mate
+  fm-lab-wslabel-2727740:w1:p3	fm-cm-u1
+PASS - S3 crewmate from mvp-mate lands in 'upwork-mate', runs, and list_live sees both tasks
+PASS - S3b teardown of mvp-mate's crewmate closed only its tab
+=== S2: secondmate endpoint dies; bootstrap-style respawn (kill + fm-spawn mvp-mate --secondmate) ===
+workspaces after killing secondmate pane:
+respawn rc=0
+  stderr: warning: secondmate mvp-mate sync skipped before launch: primary default-branch commit cannot be resolved
+respawned pane w2:p2 workspace 'upwork-mate'
+  w2	upwork-mate
+PASS - S2 respawn #1 lands in 'upwork-mate' (exactly one), runs, no 2ndmate-mvp-mate
+=== S2b: upwork-mate workspace fully closed; respawn creates it fresh as 'upwork-mate' ===
+workspaces before fresh respawn:
+respawn rc=0
+  stderr: warning: secondmate mvp-mate sync skipped before launch: primary default-branch commit cannot be resolved
+fresh respawn pane w3:p2 workspace 'upwork-mate'
+  w3	upwork-mate
+PASS - S2b fresh workspace creation after full close is labeled 'upwork-mate'
+=== S2c: secondmate dies while upwork-mate workspace stays open (crewmate tab alive); respawn adopts it ===
+crew rc=0; workspaces after killing secondmate pane (crewmate still open):
+  w3	upwork-mate
+respawn rc=0 pane w3:p4 workspace w3 'upwork-mate' (crewmate workspace w3)
+  w3	upwork-mate
+PASS - S2c respawn adopts the existing 'upwork-mate' workspace by label (same id, no duplicate)
+=== S4 (adversarial): invalid override 'unsafe/label' on another secondmate falls back to 2ndmate-<id> ===
+rc=0 workspace '2ndmate-badmate'
+  stderr: warning: secondmate badmate sync skipped before launch: primary default-branch commit cannot be resolved
+PASS - S4 invalid override falls back to '2ndmate-badmate'
+=== S5 (adversarial): primary home's own config/workspace-label is ignored ===
+rc=0 workspace 'firstmate'
+PASS - S5 primary crewmate still lands in 'firstmate' despite primary override file
+=== final workspace list ===
+  w3	upwork-mate
+  w4	2ndmate-badmate
+  w5	firstmate
+=== summary ===
+PASS - S1 secondmate workspace displays 'upwork-mate' (no 2ndmate-mvp-mate)
+PASS - S1b secondmate launch command ran in its pane
+PASS - S6a spawn inheritance left secondmate override intact ('upwork-mate'); primary's override not pushed
+PASS - S3 crewmate from mvp-mate lands in 'upwork-mate', runs, and list_live sees both tasks
+PASS - S3b teardown of mvp-mate's crewmate closed only its tab
+PASS - S2 respawn #1 lands in 'upwork-mate' (exactly one), runs, no 2ndmate-mvp-mate
+PASS - S2b fresh workspace creation after full close is labeled 'upwork-mate'
+PASS - S2c respawn adopts the existing 'upwork-mate' workspace by label (same id, no duplicate)
+PASS - S4 invalid override falls back to '2ndmate-badmate'
+PASS - S5 primary crewmate still lands in 'firstmate' despite primary override file

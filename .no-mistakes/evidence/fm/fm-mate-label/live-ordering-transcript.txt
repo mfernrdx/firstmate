@@ -1,0 +1,37 @@
+=== step 1: primary spawns projected crewmate p1 ===
+rc=0
+  stderr: warning: /tmp/fm-wsorder.q9NOvR/primary-home/data/p1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+  firstmate
+  └ p1 · p:FRGz0jMS0ueRsBDKH1EOQw
+=== step 2: primary spawns secondmate mvp-mate (flat) ===
+rc=0
+  stderr: warning: secondmate mvp-mate sync skipped before launch: primary default-branch commit cannot be resolved
+  firstmate
+  └ p1 · p:FRGz0jMS0ueRsBDKH1EOQw
+  upwork-mate
+=== step 3: mvp-mate spawns projected crewmate u1 ===
+rc=0
+  stderr: warning: /tmp/fm-wsorder.q9NOvR/mvp-mate-home/data/u1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+  firstmate
+  └ p1 · p:FRGz0jMS0ueRsBDKH1EOQw
+  upwork-mate
+  └ u1 · p:FBU2hYngn0IgU8LjFJA4ZA
+=== step 4 (the reported bug): primary spawns projected crewmate p2 while renamed secondmate has a projected child ===
+rc=0
+  stderr: warning: /tmp/fm-wsorder.q9NOvR/primary-home/data/p2/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+  firstmate
+  └ p1 · p:FRGz0jMS0ueRsBDKH1EOQw
+  └ p2 · p:bEpQMRU7VcYZL7YGo2G7XQ
+  upwork-mate
+  └ u1 · p:FBU2hYngn0IgU8LjFJA4ZA
+shape: firstmate|└ p1|└ p2|upwork-mate|└ u1
+PASS - S7 primary's new projected child placed in firstmate's block, before 'upwork-mate' (no ambiguity warning)
+=== step 5: mvp-mate spawns u2; it joins upwork-mate's block ===
+rc=0 shape: firstmate|└ p1|└ p2|upwork-mate|└ u1|└ u2
+  stderr: warning: /tmp/fm-wsorder.q9NOvR/mvp-mate-home/data/u2/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+PASS - S7b renamed secondmate's own projected child joins its 'upwork-mate' block
+=== attaching a real Herdr client (isolated tmux, 150x40) to capture the rendered sidebar ===
+captured 40 rows
+=== summary ===
+PASS - S7 primary's new projected child placed in firstmate's block, before 'upwork-mate' (no ambiguity warning)
+PASS - S7b renamed secondmate's own projected child joins its 'upwork-mate' block

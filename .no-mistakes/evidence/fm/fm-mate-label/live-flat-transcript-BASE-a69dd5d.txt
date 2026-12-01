@@ -1,0 +1,68 @@
+=== S1: primary spawns secondmate mvp-mate with config/workspace-label=upwork-mate ===
+fm-spawn rc=0
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: warning: secondmate mvp-mate sync skipped before launch: primary default-branch commit cannot be resolved
+secondmate pane w1:p2 is in workspace label: '2ndmate-mvp-mate'
+workspace list:
+  w1	2ndmate-mvp-mate
+FAIL - S1 label='2ndmate-mvp-mate' rc=0
+PASS - S1b secondmate launch command ran in its pane
+PASS - S6a spawn inheritance left secondmate override intact ('upwork-mate'); primary's override not pushed
+=== S3: secondmate keeps functioning: crewmate spawned FROM mvp-mate home ===
+fm-spawn rc=0
+  stderr: warning: /tmp/fm-wslabel.W8UPW6/mvp-mate-home/data/cm-u1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+crewmate pane w1:p3 in workspace '2ndmate-mvp-mate'
+list_live from mvp-mate home:
+  fm-lab-wslabel-2780812:w1:p2	fm-mvp-mate
+  fm-lab-wslabel-2780812:w1:p3	fm-cm-u1
+FAIL - S3 crew label='2ndmate-mvp-mate' rc=0
+PASS - S3b teardown of mvp-mate's crewmate closed only its tab
+=== S2: secondmate endpoint dies; bootstrap-style respawn (kill + fm-spawn mvp-mate --secondmate) ===
+workspaces after killing secondmate pane:
+respawn rc=0
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: warning: secondmate mvp-mate sync skipped before launch: primary default-branch commit cannot be resolved
+respawned pane w2:p2 workspace '2ndmate-mvp-mate'
+  w2	2ndmate-mvp-mate
+FAIL - S2 respawn label='2ndmate-mvp-mate' count=0 rc=0
+=== S2b: upwork-mate workspace fully closed; respawn creates it fresh as 'upwork-mate' ===
+workspaces before fresh respawn:
+respawn rc=0
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: warning: secondmate mvp-mate sync skipped before launch: primary default-branch commit cannot be resolved
+fresh respawn pane w3:p2 workspace '2ndmate-mvp-mate'
+  w3	2ndmate-mvp-mate
+FAIL - S2b label='2ndmate-mvp-mate' rc=0
+=== S2c: secondmate dies while upwork-mate workspace stays open (crewmate tab alive); respawn adopts it ===
+crew rc=0; workspaces after killing secondmate pane (crewmate still open):
+  w3	2ndmate-mvp-mate
+respawn rc=0 pane w3:p4 workspace w3 '2ndmate-mvp-mate' (crewmate workspace w3)
+  w3	2ndmate-mvp-mate
+FAIL - S2c label='2ndmate-mvp-mate' ws_after=w3 ws_before=w3 count=0 rc=0
+=== S4 (adversarial): invalid override 'unsafe/label' on another secondmate falls back to 2ndmate-<id> ===
+rc=0 workspace '2ndmate-badmate'
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: warning: secondmate badmate sync skipped before launch: primary default-branch commit cannot be resolved
+PASS - S4 invalid override falls back to '2ndmate-badmate'
+=== S5 (adversarial): primary home's own config/workspace-label is ignored ===
+rc=0 workspace 'firstmate'
+PASS - S5 primary crewmate still lands in 'firstmate' despite primary override file
+=== final workspace list ===
+  w3	2ndmate-mvp-mate
+  w4	2ndmate-badmate
+  w5	firstmate
+=== summary ===
+FAIL - S1 label='2ndmate-mvp-mate' rc=0
+PASS - S1b secondmate launch command ran in its pane
+PASS - S6a spawn inheritance left secondmate override intact ('upwork-mate'); primary's override not pushed
+FAIL - S3 crew label='2ndmate-mvp-mate' rc=0
+PASS - S3b teardown of mvp-mate's crewmate closed only its tab
+FAIL - S2 respawn label='2ndmate-mvp-mate' count=0 rc=0
+FAIL - S2b label='2ndmate-mvp-mate' rc=0
+FAIL - S2c label='2ndmate-mvp-mate' ws_after=w3 ws_before=w3 count=0 rc=0
+PASS - S4 invalid override falls back to '2ndmate-badmate'
+PASS - S5 primary crewmate still lands in 'firstmate' despite primary override file

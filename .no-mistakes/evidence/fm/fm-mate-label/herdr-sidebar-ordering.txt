@@ -1,0 +1,40 @@
+ spaces                  │   1      +
+                         │michael@easybotlabsHQ:/tmp/fm-wsorder.q9NOvR/primary-home$
+ · firstmate             │
+ · └ p1 · p:FRGz0jMS0u…  │
+   master                │
+ · └ p2 · p:bEpQMRU7Vc…  │
+   master                │
+ · upwork-mate           │
+   master                │
+ · └ u1 · p:FBU2hYngn0…  │
+   master                │
+ · └ u2 · p:xHb3xPnnui…  │
+   master                │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+ new               ● menu│
+─────────────────────────│
+ agents           grouped│
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                        «│

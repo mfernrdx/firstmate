@@ -1,0 +1,39 @@
+=== step 1: primary spawns projected crewmate p1 ===
+rc=0
+  stderr: warning: /tmp/fm-wsorder.T0QWrN/primary-home/data/p1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+  firstmate
+  └ p1 · p:LOAoM0UES7b7zMryBxeupQ
+=== step 2: primary spawns secondmate mvp-mate (flat) ===
+rc=0
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: fatal: not a git repository (or any of the parent directories): .git
+  stderr: warning: secondmate mvp-mate sync skipped before launch: primary default-branch commit cannot be resolved
+  firstmate
+  └ p1 · p:LOAoM0UES7b7zMryBxeupQ
+  upwork-mate
+=== step 3: mvp-mate spawns projected crewmate u1 ===
+rc=0
+  stderr: warning: /tmp/fm-wsorder.T0QWrN/mvp-mate-home/data/u1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+  firstmate
+  └ p1 · p:LOAoM0UES7b7zMryBxeupQ
+  upwork-mate
+  └ u1 · p:kT4dTfAazLeDQIzTkzmz1Q
+=== step 4 (the reported bug): primary spawns projected crewmate p2 while renamed secondmate has a projected child ===
+rc=0
+  stderr: warning: /tmp/fm-wsorder.T0QWrN/primary-home/data/p2/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+  stderr: warning: herdr presentation ordering found an ambiguous workspace layout; leaving worker in Herdr's current order
+  stderr: warning: herdr presentation could not publish an exact restart binding; this task will use flat fallback after a restart
+  firstmate
+  └ p1 · p:LOAoM0UES7b7zMryBxeupQ
+  upwork-mate
+  └ u1 · p:kT4dTfAazLeDQIzTkzmz1Q
+  └ p2 · p:C27FBOQ4JoPS7xXc6MtZQw
+shape: firstmate|└ p1|upwork-mate|└ u1|└ p2
+FAIL - S7 shape='firstmate|└ p1|upwork-mate|└ u1|└ p2' rc=0 ambiguous=1
+=== step 5: mvp-mate spawns u2; it joins upwork-mate's block ===
+rc=0 shape: firstmate|└ p1|upwork-mate|└ u1|└ p2|└ u2
+  stderr: warning: /tmp/fm-wsorder.T0QWrN/mvp-mate-home/data/u2/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+FAIL - S7b shape='firstmate|└ p1|upwork-mate|└ u1|└ p2|└ u2' rc=0
+=== summary ===
+FAIL - S7 shape='firstmate|└ p1|upwork-mate|└ u1|└ p2' rc=0 ambiguous=1
+FAIL - S7b shape='firstmate|└ p1|upwork-mate|└ u1|└ p2|└ u2' rc=0
