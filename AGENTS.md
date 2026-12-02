@@ -96,7 +96,7 @@ When that section reports its checks still in progress it names exactly what is 
 6. **Network checks** - after the fleet-state digest, the deferred stage's result, or an explicit statement of what it has not confirmed yet.
 7. **Context digest and next step** - last of the bulk sections, the full contents of `data/projects.md`, `data/secondmates.md`, `data/captain.md`, `data/captain-shared.md`, and `data/learnings.md`, each clearly delimited, followed by the closing reminder.
 
-Each step above is summarized; the `session-start-digest` skill owns the per-section detail and every lock-refused variant.
+Each step above is summarized; the `session-start-digest` skill owns the per-section detail and every lock-refused variant; load it when the printed digest does not settle what a section covered, which bootstrap sweeps ran, or how a lock-refused session behaves.
 
 - Bootstrap detects first, asks for consent, and installs only after the captain approves in the current session.
 - Do not dispatch until the essential launch tools are present and GitHub authentication is good; presentation availability follows `bootstrap-diagnostics` and does not block nonvisual work.

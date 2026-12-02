@@ -9,6 +9,7 @@ metadata:
 # Firstmate home layout
 
 Reference only.
+Section numbers below refer to `AGENTS.md`.
 `docs/configuration.md` is the single owner of the top-level operational-home layout and configuration schemas; each producing script's header and help own exact child fields and mutation mechanics.
 
 ```
