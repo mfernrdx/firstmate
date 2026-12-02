@@ -1,0 +1,17 @@
+=== tests/fm-documentation-audiences.test.sh
+ok - documentation inventory classifies every maintained prose surface exactly once
+ok - classification, setup routing, and maintained-prose scope fail safely
+ok - required documentation owner pointers cannot silently disappear
+ok - local links resolve while dates, versions, commands, and incident prose remain semantically reviewed
+exit=0
+=== tests/fm-harness-adapter-references.test.sh
+ok - harness adapter routing artifact is normalized and every target is readable
+exit=0
+=== tests/fm-wake-drain-outcome-backstop.test.sh
+ok - a genuine outcome-store fault fails closed without Pi-specific restart advice
+ok - held-lock initialization rejects callers outside the lock owner's process tree
+ok - held-lock initialization accepts a descendant of the outcome lock owner
+ok - index self-heal runs only while the outcome lock is held
+ok - an over-bound unclassifiable routine event stays silent
+ok - the outcome backstop caps each item and its total task output deterministically
+exit=0

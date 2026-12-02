@@ -1,0 +1,20 @@
+== New/changed skill frontmatter (YAML parsed, as Claude Code's loader reads it)
+  firstmate-home-layout: name='firstmate-home-layout' desc_len=207 OK
+  session-start-digest: name='session-start-digest' desc_len=216 OK
+  pipeline-supersession: name='pipeline-supersession' desc_len=322 OK
+  afk: name='afk' desc_len=635 OK
+  quiet: name='quiet' desc_len=439 OK
+  quota-array-dispatch: name='quota-array-dispatch' desc_len=249 OK
+  process-event-sources: name='process-event-sources' desc_len=663 OK
+  fmx-respond: name='fmx-respond' desc_len=703 OK
+  firstmate-coding-guidelines: name='firstmate-coding-guidelines' desc_len=583 OK
+== Backticked skill names in AGENTS.md that resolve to .agents/skills/<name>/SKILL.md
+  resolved: 22 ['afk', 'ask-user-authority', 'bootstrap-diagnostics', 'captain-hold-lifecycle', 'cloud-workers', 'diagnostic-reasoning', 'firstmate-codexapp', 'firstmate-coding-guidelines', 'firstmate-home-layout', 'firstmate-orca', 'fmx-respond', 'harness-adapters', 'pipeline-supersession', 'process-event-sources', 'project-management', 'quiet', 'quota-array-dispatch', 'secondmate-provisioning', 'session-start-digest', 'stow', 'stuck-crewmate-recovery', 'updatefirstmate']
+  new skill firstmate-home-layout referenced from AGENTS.md: True
+  new skill session-start-digest referenced from AGENTS.md: True
+  new skill pipeline-supersession referenced from AGENTS.md: True
+== Repo paths cited in AGENTS.md exist
+  cited=29 missing=[]
+== Size (ceil bytes/3 estimator used by fm-startup-memory-budget; and rough bytes/4)
+  base: bytes=81812 ~tokens(b/4)=20453 lines=616
+  branch: bytes=57348 ~tokens(b/4)=14337 lines=498
