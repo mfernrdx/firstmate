@@ -1,0 +1,17 @@
+--- run 1 (threshold 1%, real memory)
+[watcher exited]
+stdout: check: memory-pressure: 22% of memory in use (4497/19998 MB, threshold 1%); largest processes: claude 475MB, claude 400MB, claude 388MB, claude 384MB, claude 342MB
+episode marker: present
+--- consume the wake (clear queue) and restart the watcher with the episode still open
+[watcher stayed quiet ~6s; stopping]
+live-restart.sh: line 13: kill: (100990) - No such process
+stdout: 
+memory-pressure lines from run 2: 0
+--- now set threshold 99 (above real use, i.e. usage now below threshold-5) -> episode should close silently
+[watcher stayed quiet ~6s; stopping]
+live-restart.sh: line 13: kill: (102599) - No such process
+stdout: 
+episode marker after close: absent
+--- threshold back to 1% -> new episode, new single wake
+[watcher exited]
+stdout: check: memory-pressure: 22% of memory in use (4504/19998 MB, threshold 1%); largest processes: claude 474MB, claude 400MB, claude 388MB, claude 383MB, claude 342MB

@@ -1,0 +1,57 @@
+=== host /proc/meminfo ===
+MemTotal:       20478632 kB
+MemAvailable:   15934324 kB
+
+=== S1: fresh spawn, default 3072 MB floor, real memory (expect launch) ===
+warning: /tmp/fm-mem-live.D3tElu/spawn-default/home/data/default-m1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+spawned default-m1 harness=claude kind=ship mode=no-mistakes yolo=off window=firstmate:fm-default-m1 worktree=/tmp/fm-mem-live.D3tElu/spawn-default/wt
+[exit=0] meta-published=yes
+
+=== S2: fresh spawn, config/spawn-memory-floor-mb above real available (expect refusal) ===
+error: spawn refused: only 15526 MB of memory available, below the 999999 MB floor (config/spawn-memory-floor-mb); free memory by finishing or stopping work, or override this one spawn with FM_SPAWN_MEMORY_FLOOR_MB=<lower MB, or 0 to disable>
+[exit=1] meta-published=no
+
+=== S3: same config floor, operator override FM_SPAWN_MEMORY_FLOOR_MB=1024 (expect launch) ===
+warning: /tmp/fm-mem-live.D3tElu/spawn-override/home/data/override-m1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+spawned override-m1 harness=claude kind=ship mode=no-mistakes yolo=off window=firstmate:fm-override-m1 worktree=/tmp/fm-mem-live.D3tElu/spawn-override/wt
+[exit=0] meta-published=yes
+
+=== S4: env floor above real available (expect refusal) ===
+error: spawn refused: only 15420 MB of memory available, below the 999999 MB floor (FM_SPAWN_MEMORY_FLOOR_MB); free memory by finishing or stopping work, or override this one spawn with FM_SPAWN_MEMORY_FLOOR_MB=<lower MB, or 0 to disable>
+[exit=1] meta-published=no
+
+=== S5: adversarial: malformed floor value (expect fail-closed refusal) ===
+error: spawn refused: FM_SPAWN_MEMORY_FLOOR_MB must be a whole number of MB (0 disables the low-memory guard), got '3GB'
+[exit=1] meta-published=no
+
+=== S6: adversarial: floor 0 disables guard (expect launch) ===
+warning: /tmp/fm-mem-live.D3tElu/spawn-zero/home/data/zero-m1/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches
+spawned zero-m1 harness=claude kind=ship mode=no-mistakes yolo=off window=firstmate:fm-zero-m1 worktree=/tmp/fm-mem-live.D3tElu/spawn-zero/wt
+[exit=0] meta-published=yes
+
+=== S7: primary watcher, real memory at 23% used, default 85% threshold (expect NO warning) ===
+[watcher still running after ~6s; stopping]
+--- watcher stdout:
+--- memory-pressure rows in .wake-queue: 0
+--- episode marker: absent
+
+=== S8: primary watcher, threshold set to 1% so real usage crosses it (expect one memory-pressure wake) ===
+[watcher exited]
+--- watcher stdout:
+check: memory-pressure: 23% of memory in use (4603/19998 MB, threshold 1%); largest processes: claude 475MB, claude 400MB, claude 388MB, claude 384MB, claude 342MB
+--- memory-pressure rows in .wake-queue: 1
+1796894963	1	check	memory-pressure	check: memory-pressure: 23% of memory in use (4603/19998 MB, threshold 1%); largest processes: claude 475MB, claude 400MB, claude 388MB, claude 384MB, claude 342MB
+--- episode marker: present
+
+=== S9: restart watcher in the SAME home while episode still open (expect no second wake) ===
+[restarted watcher exited]
+--- restarted watcher stdout (full):
+check: rearm-resurface
+--- memory-pressure lines in it: 0
+--- memory-pressure rows in .wake-queue: 1
+
+=== S10: secondmate home watcher, threshold 1% (expect NO warning, no marker) ===
+[watcher still running after ~6s; stopping]
+--- watcher stdout:
+--- memory-pressure rows in .wake-queue: 0
+--- episode marker: absent

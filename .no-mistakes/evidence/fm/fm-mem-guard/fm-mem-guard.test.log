@@ -1,0 +1,7 @@
+ok - reader parses MemTotal/MemAvailable and rejects malformed or missing sources
+ok - spawn gate: default/config/env floors, 0 disables, malformed refuses, unreadable steps aside
+ok - fm-spawn refuses a fresh spawn below the floor, launches above it, and steps aside without meminfo
+ok - warning fires once per episode, honours the threshold knob, and steps aside without meminfo
+ok - fm-watch raises one queued check wake on memory pressure
+ok - a secondmate home's watcher leaves the machine-wide memory warning to the primary
+# all fm-mem-guard tests passed
