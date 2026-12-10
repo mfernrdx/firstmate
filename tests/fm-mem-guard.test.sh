@@ -179,6 +179,14 @@ test_warn_once_per_episode() {
   [ -z "$(tick)" ] || fail "configured 95% threshold warned at 90%"
   printf 'bogus\n' > "$cfg/memory-warn-percent"
   [ -n "$(tick)" ] || fail "malformed threshold did not fall back to the 85% default"
+  rm -f "$state/.memory-warn-episode"
+  printf '3\n' > "$cfg/memory-warn-percent"
+  write_meminfo "$f" 10000 9500   # 5%
+  [ -n "$(tick)" ] || fail "3% threshold did not warn at 5%"
+  write_meminfo "$f" 10000 9900   # 1%: below a threshold at or under the hysteresis
+  [ -z "$(tick)" ] || fail "warned while closing a low-threshold episode"
+  write_meminfo "$f" 10000 9500   # 5%: new episode
+  [ -n "$(tick)" ] || fail "low threshold never closed its episode"
   rm -f "$state/.memory-warn-episode" "$cfg/memory-warn-percent"
   f="$TMP_ROOT/absent"
   [ -z "$(tick)" ] || fail "unreadable meminfo must not warn"

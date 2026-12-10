@@ -384,7 +384,7 @@ A relaunch replaces an agent that is already counted and a remote secondmate run
 
 The optional `config/memory-warn-percent` holds a whole-number percentage, default `85` when the file is absent.
 When used memory (`MemTotal` minus `MemAvailable`, as a share of `MemTotal`) reaches it, the watcher raises one `check: memory-pressure` wake naming used and total memory and the five largest processes by resident memory.
-It does not warn again until usage falls below the threshold minus five points, so one episode raises exactly one wake, even across watcher restarts.
+It does not warn again until usage falls below the threshold minus five points (below the threshold itself when it is `5` or less), so one episode raises exactly one wake, even across watcher restarts.
 `0` disables the warning, and a malformed value falls back to `85`.
 Only a primary home warns, because every home on one machine shares the same memory.
 

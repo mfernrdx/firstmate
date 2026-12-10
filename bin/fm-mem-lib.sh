@@ -29,8 +29,9 @@
 #
 # Episode marker: state/.memory-warn-episode exists while a warning episode is
 # open. It is created when used memory first reaches the threshold and removed
-# once usage drops below the threshold minus FM_MEM_WARN_HYSTERESIS (5) points,
-# so one episode raises exactly one wake even across watcher restarts.
+# once usage drops below the threshold minus FM_MEM_WARN_HYSTERESIS (5) points
+# (below the threshold itself when it is 5 or less), so one episode raises
+# exactly one wake even across watcher restarts.
 
 FM_MEM_DEFAULT_FLOOR_MB=3072
 FM_MEM_DEFAULT_WARN_PERCENT=85
@@ -129,7 +130,7 @@ fm_mem_top_processes() {
 # marker that cannot be written suppresses the reason so a broken state
 # directory cannot turn into a wake on every cycle.
 fm_mem_warn_tick() {
-  local state=$1 config=$2 marker threshold used total_mb used_mb top reason
+  local state=$1 config=$2 marker threshold close used total_mb used_mb top reason
   marker="$state/.memory-warn-episode"
   threshold=$(fm_mem_config_value "$config/memory-warn-percent" "$FM_MEM_DEFAULT_WARN_PERCENT" 2>/dev/null) \
     || threshold=$FM_MEM_DEFAULT_WARN_PERCENT
@@ -145,7 +146,9 @@ fm_mem_warn_tick() {
   fm_mem_read || return 0
   used=$(fm_mem_used_percent)
   if [ -e "$marker" ]; then
-    if [ "$used" -lt $((threshold - FM_MEM_WARN_HYSTERESIS)) ]; then
+    close=$((threshold - FM_MEM_WARN_HYSTERESIS))
+    [ "$close" -gt 0 ] || close=$threshold
+    if [ "$used" -lt "$close" ]; then
       rm -f "$marker" 2>/dev/null || true
     fi
     return 0
