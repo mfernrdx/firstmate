@@ -371,6 +371,26 @@ Any other value, or an unreadable file, refuses every spawn from that home, whic
 The file is a captain-wide safety preference, so it is inherited into secondmate homes under the [`secondmate-provisioning`](../.agents/skills/secondmate-provisioning/SKILL.md) inherited-local-material contract; a secondmate's own Claude crewmates then launch on the same posture.
 The [Claude adapter reference](../.agents/skills/harness-adapters/references/harness/claude.md) records the verified shape of both launches and which once-per-machine dialog each one can meet.
 
+## Low-memory guard (config/spawn-memory-floor-mb, config/memory-warn-percent)
+
+Firstmate reads the machine's memory from `/proc/meminfo` (`MemTotal` and `MemAvailable`) so a busy fleet cannot exhaust it.
+`bin/fm-mem-lib.sh` owns both decisions below and their exact behavior.
+
+The optional `config/spawn-memory-floor-mb` holds a whole number of MB, default `3072` when the file is absent.
+A fresh local spawn (ship, scout, or local secondmate) refuses before any endpoint, worktree, or task record exists when available memory is below that floor, naming the available MB, the floor, and the override.
+`0` disables the refusal, and any other non-integer value refuses every fresh spawn with an explanation rather than guessing.
+`FM_SPAWN_MEMORY_FLOOR_MB` overrides the file for one spawn, for example `FM_SPAWN_MEMORY_FLOOR_MB=0` to launch past the guard once.
+A relaunch replaces an agent that is already counted and a remote secondmate runs on another machine, so neither is refused.
+
+The optional `config/memory-warn-percent` holds a whole-number percentage, default `85` when the file is absent.
+When used memory (`MemTotal` minus `MemAvailable`, as a share of `MemTotal`) reaches it, the watcher raises one `check: memory-pressure` wake naming used and total memory and the five largest processes by resident memory.
+It does not warn again until usage falls below the threshold minus five points, so one episode raises exactly one wake, even across watcher restarts.
+`0` disables the warning, and a malformed value falls back to `85`.
+Only a primary home warns, because every home on one machine shares the same memory.
+
+Where `/proc/meminfo` is unreadable, such as on macOS, both guards step aside silently and spawns continue.
+Neither file is inherited into secondmate homes; a local secondmate's own spawns use the defaults unless its home sets the floor itself.
+
 ## Worker launch environment (config/launch-env-allowlist)
 
 The optional local, gitignored `config/launch-env-allowlist` limits the ambient environment passed to newly launched workers, scouts, and secondmates, including relaunches.
@@ -997,6 +1017,8 @@ FM_TASKS_AXI_COMPATIBLE=   # internal one-hop handoff of an already-computed tas
 FM_GUARD_READ_ONLY=0    # internal/read-only guard mode: keep alarms but suppress drain, supervision repair, and checkout repair commands
 FM_GUARD_CONTINUE_LINE='This is a supervision warning only; the guarded operation WILL still run.'   # banner continuation line; fm-send.sh overrides it to name the requested message specifically
 FM_POLL=15              # seconds between watcher poll cycles
+FM_SPAWN_MEMORY_FLOOR_MB=   # one-spawn override of config/spawn-memory-floor-mb in MB; 0 disables the low-memory refusal; see "Low-memory guard"
+FM_MEMINFO_PATH=/proc/meminfo   # memory source for the low-memory guard, mainly for tests; an unreadable path makes the guard step aside
 FM_HOME_SUMMARY_INTERVAL=300   # seconds before a live watcher refreshes this home's state/home-summary.json even without a status signal; invalid or zero values use 300
 FM_HOME_SUMMARY_TIMEOUT=60     # seconds bounding the complete best-effort home-summary refresh, including lock acquisition, validation, atomic publication, and worker-side failure logging; invalid or zero values use 60
 FM_HOME_SUMMARY_ERROR_LOG_MAX_BYTES=65536   # approximate size cap for state/.home-summary-refresh.log before it is trimmed to the newest 200 lines; invalid or zero values use 65536

@@ -111,6 +111,9 @@
 #   even when they select different backends. A fresh spawn first takes the
 #   per-home task-set lock and refuses rather than waits when forced teardown owns
 #   it; relaunch is exempt because the existing task's control lock covers it.
+#   A fresh local spawn also refuses when available memory is below the
+#   low-memory floor; bin/fm-mem-lib.sh owns that guard and its relaunch,
+#   remote-secondmate, and unreadable-meminfo exemptions.
 #   A fresh Treehouse-backed spawn also takes the project-identity lock in the local
 #   root Firstmate home's state directory before slot allocation and holds it through
 #   task metadata publication. Teardown holds that same lock while proving and
@@ -494,6 +497,8 @@ fm_backlog_directory_present "$STATE" "state directory" || {
 . "$SCRIPT_DIR/fm-remote-readiness-lib.sh"
 # shellcheck source=bin/fm-timeout-lib.sh
 . "$SCRIPT_DIR/fm-timeout-lib.sh"
+# shellcheck source=bin/fm-mem-lib.sh
+. "$SCRIPT_DIR/fm-mem-lib.sh"
 # Fail closed before any fleet mutation: a no-mistakes gate agent must never spawn
 # a direct report (see bin/fm-gate-refuse-lib.sh).
 fm_refuse_if_gate_agent
@@ -1280,6 +1285,14 @@ if [ "$KIND" = secondmate ]; then
     remote_spawn_rc=$?
   fi
   [ "$remote_spawn_rc" -eq 3 ] || exit "$remote_spawn_rc"
+fi
+# Low-memory guard (bin/fm-mem-lib.sh owns the floor, override, and step-aside
+# rules): a fresh LOCAL launch adds a whole agent to this machine, so refuse it
+# before any backend or worktree work when available memory is below the floor.
+# A relaunch only replaces an agent already counted, and a remote secondmate
+# returned above, so neither reaches this refusal.
+if [ "$RELAUNCH" -eq 0 ] && ! fm_mem_spawn_gate "$CONFIG"; then
+  exit 1
 fi
 # Backend selection (data/fm-backend-design-d7): explicit --backend, else
 # FM_BACKEND env, else config/backend, else runtime auto-detection, else
