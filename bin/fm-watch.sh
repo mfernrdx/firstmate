@@ -110,6 +110,12 @@
 #                          external-wait pause rows do not feed this escalation,
 #                          observation is read-only, and one parent notification
 #                          covers each no-progress episode
+#   check: memory-pressure: <used>% of memory in use ...
+#                          used memory reached config/memory-warn-percent
+#                          (bin/fm-mem-lib.sh owns the threshold, the
+#                          once-per-episode marker, and the step-aside cases);
+#                          primary homes only, since every home on a machine
+#                          shares the same memory
 # For normal supervision, resume the session-start primary-harness protocol
 # after each printed reason. Direct duplicate invocations of this script still
 # no-op through the watcher singleton lock.
@@ -155,6 +161,8 @@ mkdir -p "$STATE"
 . "$SCRIPT_DIR/fm-x-lib.sh"
 # shellcheck source=bin/fm-check-lib.sh
 . "$SCRIPT_DIR/fm-check-lib.sh"
+# shellcheck source=bin/fm-mem-lib.sh
+. "$SCRIPT_DIR/fm-mem-lib.sh"
 # Parent-owned secondmate missed-report guards: durable pending-reply
 # expectations created by fm-send on marked secondmate requests. The tick is
 # cheap when no records exist and never scrapes secondmate conversation.
@@ -1981,6 +1989,17 @@ while :; do
   # A process-event result carries richer adapter-owned wake context than the
   # generic recovery reason, so give that owner first refusal.
   resurface_after_downtime
+
+  # Low-memory warning: one wake per episode when used memory crosses the
+  # configured threshold. Memory is machine-wide, so only a primary home warns;
+  # a secondmate home on the same machine would only duplicate the notice.
+  if [ ! -e "$FM_HOME/.fm-secondmate-home" ]; then
+    mem_reason=$(fm_mem_warn_tick "$STATE" "$CONFIG")
+    if [ -n "$mem_reason" ]; then
+      fm_wake_append check memory-pressure "$mem_reason" || exit 1
+      wake "$mem_reason"
+    fi
+  fi
 
   # The existing poll loop also owns the bounded inactive-outcome cadence.
   # This is mechanical and silent unless a durable terminal-outcome obligation

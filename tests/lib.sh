@@ -47,6 +47,13 @@ umask 022
 # strips this to verify real refusal.
 export FM_GATE_REFUSE_BYPASS=1
 
+# Point the low-memory guard (bin/fm-mem-lib.sh) at a meminfo path that does not
+# exist, so every spawn and watcher test stays independent of the host's real
+# memory: the guard steps aside exactly as it does on macOS. A case that
+# exercises the guard sets FM_MEMINFO_PATH to its own fake file.
+export FM_MEMINFO_PATH=/nonexistent/fm-test-meminfo
+unset FM_SPAWN_MEMORY_FLOOR_MB
+
 # Clear the task-worker marker bin/fm-spawn.sh exports into ship and scout
 # panes. This suite builds git-init fixture repositories whose primary checkout
 # it runs a copied bin/fm-test-run.sh in, and that runner refuses the primary

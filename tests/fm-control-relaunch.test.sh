@@ -1593,6 +1593,26 @@ test_prefixed_recorded_harness_requires_explicit_replacement
 test_same_harness_relaunch_keeps_the_profile_axes
 test_codex_relaunch_threads_max_effort
 test_native_ultra_relaunch_preserves_profile_and_rejects_before_stop
+# The low-memory guard (bin/fm-mem-lib.sh) refuses only FRESH spawns: a
+# relaunch replaces an agent that already counts against memory, so it must
+# launch even when available memory is far below the floor.
+test_spawn_relaunch_is_exempt_from_the_low_memory_floor() {
+  local dir out meminfo
+  dir=$(new_case memfloor rl22)
+  add_ship_task "$dir" rl22 claude
+  printf 'zsh' > "$dir/fake/command"
+  meminfo="$dir/meminfo"
+  printf 'MemTotal: 20480000 kB\nMemAvailable: 102400 kB\n' > "$meminfo"
+  out=$(FM_MEMINFO_PATH="$meminfo" run_spawn "$dir" rl22 --relaunch)
+  assert_contains "$out" "spawned rl22 harness=claude" \
+    "a relaunch with 100 MB available must still launch: $out"
+  case "$out" in
+    *"memory available"*) fail "a relaunch must never hit the low-memory refusal: $out" ;;
+  esac
+  pass "fm-spawn --relaunch: exempt from the low-memory floor that refuses fresh spawns"
+}
+
+test_spawn_relaunch_is_exempt_from_the_low_memory_floor
 test_explicit_model_wins_over_the_recorded_one
 test_relaunch_onto_an_unverified_harness_is_refused
 test_prior_harness_turnend_registry_entry_is_cleared
