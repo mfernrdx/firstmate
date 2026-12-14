@@ -1,0 +1,4 @@
+mfernrdx/bub_bot_AI_OS (default branch HEAD b4ce44a): git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml' -> <prints nothing> 
+   => brief rule: pass --skip ci (stop waiting)
+mfernrdx/firstmate (default branch HEAD de27c62): git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml' -> .github/workflows/ci.yml .github/workflows/no-mistakes-required.yml .github/workflows/windows-herdr-spike.yml 
+   => brief rule: do not skip ci (keep waiting for checks)

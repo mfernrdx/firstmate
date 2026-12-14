@@ -1,0 +1,34 @@
+### 1. Brief generation (bin/fm-brief.sh, isolated FM_HOME)
+fm-brief.sh --mode no-mistakes -> exit 0
+--- no-mistakes: lines mentioning GitHub checks / --skip ci / ready lines:
+    107:Before starting no-mistakes, check whether the repo hosts any GitHub checks: run `git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'` in this worktree.
+    108:If it prints nothing, the repo has no GitHub Actions workflows, so no CI checks will ever register; pass `--skip ci` to the `no-mistakes axi run` that starts the run, and skip no other step.
+    109:If it prints any file, do not pass `--skip ci`.
+    111:After /no-mistakes reports CI green (the CI-ready return point - do not wait for it to keep monitoring in the background until merge), append `done: PR {url} checks green` and stop. You are finished.
+    112:For a run started with `--skip ci`, the PR being open is the ready point: append `done: PR {url} (no GitHub checks in this repo)` instead and stop.
+fm-brief.sh --mode no-mistakes-slim -> exit 0
+--- no-mistakes-slim: lines mentioning GitHub checks / --skip ci / ready lines:
+    99:Before starting no-mistakes-slim, check whether the repo hosts any GitHub checks: run `git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'` in this worktree.
+    100:If it prints nothing, the repo has no GitHub Actions workflows, so no CI checks will ever register; pass `--skip ci` to the `no-mistakes-slim axi run` that starts the run, and skip no other step.
+    101:If it prints any file, do not pass `--skip ci`.
+    103:After the `no-mistakes-slim` skill reports CI green (the CI-ready return point - do not wait for it to keep monitoring in the background until merge), append `done: PR {url} checks green` and stop. You are finished.
+    104:For a run started with `--skip ci`, the PR being open is the ready point: append `done: PR {url} (no GitHub checks in this repo)` instead and stop.
+fm-brief.sh --mode direct-PR -> exit 0
+--- direct-PR: lines mentioning GitHub checks / --skip ci / ready lines:
+fm-brief.sh --mode local-only -> exit 0
+--- local-only: lines mentioning GitHub checks / --skip ci / ready lines:
+
+### 2. Detection command copied verbatim from the emitted no-mistakes brief:
+    git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'
+  no .github at all (bub_bot_AI_OS shape)                    prints nothing -> brief says: pass --skip ci  [ok, expected skip]
+  .github with dependabot.yml/CODEOWNERS only                prints nothing -> brief says: pass --skip ci  [ok, expected skip]
+  .github/workflows/ci.yml                                   prints [.github/workflows/ci.yml] -> brief says: do NOT pass --skip ci  [ok, expected wait]
+  .github/workflows/build.yaml (.yaml ext)                   prints [.github/workflows/build.yaml] -> brief says: do NOT pass --skip ci  [ok, expected wait]
+  workflow file present but untracked (never pushed)         prints nothing -> brief says: pass --skip ci  [ok, expected skip]
+  this firstmate worktree (has real CI)                      prints [.github/workflows/ci.yml .github/workflows/no-mistakes-required.yml .github/workflows/windows-herdr-spike.yml] -> brief says: do NOT pass --skip ci  [ok, expected wait]
+
+### 3. Real no-mistakes CLI accepts the flag the brief prescribes
+  no-mistakes:            --skip string                    comma-separated pipeline steps to skip
+  no-mistakes-slim: the PR body has been composed. It cannot be combined with --skip pr.
+  no-mistakes-slim:       --skip string                    comma-separated pipeline steps to skip
+  binary step list: Valid steps: intent, rebase, review, test, document, lint, push, pr, ci

@@ -1,0 +1,12 @@
+== S-A: --skip ci run, PR open, worker wrote the no-checks ready line
+   run: status=running pr-step=completed ci-step=skipped ; status line: done: PR https://github.com/o/r/pull/13 (no GitHub checks in this repo)
+   | state: done · source: status-log · PR https://github.com/o/r/pull/13 (no GitHub checks in this repo) · run still monitoring PR
+== S-B: --skip ci run finished (passed), no-checks ready line
+   run: status=passed pr-step=completed ci-step=skipped ; status line: done: PR https://github.com/o/r/pull/13 (no GitHub checks in this repo)
+   | state: done · source: status-log · PR https://github.com/o/r/pull/13 (no GitHub checks in this repo) · run still monitoring PR
+== ADV-1: working: line that merely mentions the phrase must stay working
+   run: status=running pr-step=running ci-step=skipped ; status line: working: opening PR https://github.com/o/r/pull/13 (no GitHub checks in this repo)
+   | state: working · source: run-step · validating (running)
+== ADV-2: done line with the phrase but no PR must not read as PR-ready
+   run: status=running pr-step=running ci-step=skipped ; status line: done: (no GitHub checks in this repo)
+   | state: working · source: run-step · validating (running)

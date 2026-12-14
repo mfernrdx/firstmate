@@ -1,0 +1,16 @@
+== S-C: no-checks ready line delivers its PR
+   child terminal line: done: PR https://github.com/o/r/pull/13 (no GitHub checks in this repo)
+   parent mate.status: done [key=child-outcome-child-done-3421ce3d]: child child done: PR https://github.com/o/r/pull/13 (no GitHub checks in this repo) pr=https://github.com/o/r/pull/13 mode=no-mistakes yolo=off
+   => PR claimed: pr=https://github.com/o/r/pull/13
+== Regression: checks-green ready line still delivers its PR
+   child terminal line: done: PR https://github.com/o/r/pull/14 checks green
+   parent mate.status: done [key=child-outcome-child-done-f6abfeaf]: child child done: PR https://github.com/o/r/pull/14 checks green pr=https://github.com/o/r/pull/14 mode=no-mistakes yolo=off
+   => PR claimed: pr=https://github.com/o/r/pull/14
+== ADV-3: phrase plus trailing prose is not a ready-signal shape
+   child terminal line: done: PR https://github.com/o/r/pull/15 (no GitHub checks in this repo) but reviewer wants changes
+   parent mate.status: done [key=child-outcome-child-done-21db0707]: child child done: PR https://github.com/o/r/pull/15 (no GitHub checks in this repo) but reviewer wants changes mode=no-mistakes yolo=off
+   => no PR claimed
+== ADV-4: unparenthesised variant is not accepted
+   child terminal line: done: PR https://github.com/o/r/pull/16 no GitHub checks in this repo
+   parent mate.status: done [key=child-outcome-child-done-75ef4cf9]: child child done: PR https://github.com/o/r/pull/16 no GitHub checks in this repo mode=no-mistakes yolo=off
+   => no PR claimed
