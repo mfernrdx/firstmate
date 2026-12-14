@@ -216,6 +216,13 @@ test_ship_modes_generate_clean_briefs() {
     assert_grep 'never a bare number such as "PR 108"' "$brief" "$id: brief missing the full-PR-URL rule"
     assert_grep "mid-task \`working:\` line (including setup complete) is nonterminal" "$brief" \
       "$id: brief missing nonterminal working:/setup-complete gate protection"
+    if [ "$mode" = no-mistakes ] || [ "$mode" = no-mistakes-slim ]; then
+      assert_grep "pass \`--skip ci\` to the" "$brief" "$id: pipeline brief missing the no-workflows --skip ci rule"
+      assert_grep 'done: PR {url} (no GitHub checks in this repo)' "$brief" "$id: pipeline brief missing the no-checks ready line"
+      assert_grep 'checks green' "$brief" "$id: pipeline brief dropped the checks-green ready line"
+    else
+      assert_no_grep -- '--skip ci' "$brief" "$id: non-pipeline brief must not mention --skip ci"
+    fi
     if [ "$mode" = no-mistakes-slim ]; then
       assert_grep "no-mistakes-slim axi run --help" "$brief" \
         "$id: slim definition of done omitted the selected pipeline command"
