@@ -371,6 +371,7 @@ tests/fm-backend-herdr-eventwait-smoke.test.sh
 tests/fm-control-herdr-smoke.test.sh
 tests/fm-herdr-session-cleanup.test.sh
 tests/fm-herdr-session-cleanup-e2e.test.sh
+tests/fm-herdr-account-mark.test.sh
 tests/fm-herdr-attached-viewer-live-e2e.test.sh
 tests/fm-afk-inject-herdr-e2e.test.sh
 tests/fm-afk-pi-herdr-return-e2e.test.sh
@@ -378,3 +379,13 @@ tests/fm-afk-pi-herdr-return-e2e.test.sh
 
 Real Herdr tests use the named lab helper and default-session tripwire.
 [`verification/runtime-backends.md`](verification/runtime-backends.md#herdr) records the active version, CLI, projection, event, and lifecycle evidence without task-specific chronology.
+
+## Work-account mark
+
+A Claude agent launched with `CLAUDE_CONFIG_DIR` pointing at a non-default store (the work account) gets a leading green check (`✅ `) on its Herdr labels: the projected task workspace, the flat-layout task tab (`✅ fm-<id>`), and a secondmate's home workspace.
+`bin/fm-spawn.sh` decides from the harness and `CLAUDE_CONFIG_DIR` it launches, records `account_mark=1` in the task meta, and applies the mark only when it creates a label (a new projected workspace, flat task tab, or secondmate home).
+A relaunch that reuses an existing workspace (a projected reclaim or an adopted secondmate home) keeps that workspace's current label, marked or not, until `bin/fm-herdr-relabel.sh` runs; the script only adds the mark.
+Only a secondmate launch marks a home workspace; a crewmate or scout never marks the shared home it lands in.
+The unmarked label stays the canonical identity: every matcher (home lookup, projection ordering, journal validation, session cleanup, task-tab duplicate and live-tab lookup) accepts a live label with or without the mark.
+Herdr renames a workspace in place, so `bin/fm-herdr-relabel.sh` marks already-running secondmates without restarting them.
+`tests/fm-herdr-account-mark.test.sh` covers the decision, matching, creation, and relabel.

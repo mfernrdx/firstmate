@@ -41,7 +41,8 @@ fm_herdr_cleanup_warn() {
 }
 
 fm_herdr_cleanup_title_token() { # <workspace-title>
-  local title=$1 prefix token rest
+  local title prefix token rest
+  title=$(fm_backend_herdr_unmark_label "$1")
   case "$title" in
     '└ '*' · p:'*) ;;
     *) return 1 ;;
@@ -78,7 +79,7 @@ fm_herdr_cleanup_journal_matches() { # <title> <session> <home-real>
     fi
     expected=$(fm_backend_herdr_projection_workspace_label \
       "$id" "$FM_BACKEND_HERDR_JOURNAL_PROJECTION_ID")
-    [ "$expected" = "$title" ] || continue
+    [ "$expected" = "$(fm_backend_herdr_unmark_label "$title")" ] || continue
     printf '%s\t%s\t%s\n' "$journal" "$id" "$FM_BACKEND_HERDR_JOURNAL_PROJECTION_ID"
   done
 }

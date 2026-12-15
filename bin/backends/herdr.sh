@@ -344,6 +344,32 @@ fm_backend_herdr_presentation_enabled() {  # <config-dir> [<state-dir>]
   fm_backend_herdr_presentation_default_supported "$state_dir"
 }
 
+# Work-account mark: a Claude agent launched with CLAUDE_CONFIG_DIR pointing at a
+# non-default store shows a leading green check (U+2705 plus one space) on its
+# Herdr labels. The mark is presentation only: the unmarked label stays the
+# canonical identity, and every matcher accepts a live label with or without
+# the mark (jq side: `ltrimstr($mark)`, shell side: fm_backend_herdr_unmark_label).
+FM_BACKEND_HERDR_ACCOUNT_MARK='✅ '
+
+# fm_backend_herdr_account_mark_wanted: succeed when <harness> launched with
+# <config-dir> runs on a non-default Claude store (the work account).
+fm_backend_herdr_account_mark_wanted() {  # <harness> <claude-config-dir>
+  local dir=${2:-} default=${HOME:-}/.claude
+  [ "${1:-}" = claude ] && [ -n "$dir" ] || return 1
+  dir=${dir%/}
+  [ "$dir" != "$default" ]
+}
+
+# fm_backend_herdr_mark_label: print <label> with the mark when <mark> is 1.
+fm_backend_herdr_mark_label() {  # <label> <0|1>
+  if [ "${2:-0}" = 1 ]; then printf '%s%s' "$FM_BACKEND_HERDR_ACCOUNT_MARK" "$1"; else printf '%s' "$1"; fi
+}
+
+# fm_backend_herdr_unmark_label: print <label> without a leading mark.
+fm_backend_herdr_unmark_label() {  # <label>
+  printf '%s' "${1#"$FM_BACKEND_HERDR_ACCOUNT_MARK"}"
+}
+
 # fm_backend_herdr_workspace_label: the per-firstmate-HOME herdr workspace
 # label (docs/herdr-backend.md "Default task container shape"). The PRIMARY home (no
 # secondmate marker) resolves to the constant "firstmate", byte-identical to
@@ -686,7 +712,7 @@ fm_backend_herdr_projection_journal_snapshot() {  # <journal> <task-id>
     && [ -n "$FM_BACKEND_HERDR_JOURNAL_TASK_LABEL" ] || return 1
   expected_label=$(fm_backend_herdr_projection_workspace_label "$id" "$FM_BACKEND_HERDR_JOURNAL_PROJECTION_ID")
   expected_task_label="fm-$id"
-  [ "$FM_BACKEND_HERDR_JOURNAL_WORKSPACE_LABEL" = "$expected_label" ] \
+  [ "$(fm_backend_herdr_unmark_label "$FM_BACKEND_HERDR_JOURNAL_WORKSPACE_LABEL")" = "$expected_label" ] \
     && [ "$FM_BACKEND_HERDR_JOURNAL_TASK_LABEL" = "$expected_task_label" ]
 }
 
@@ -1534,26 +1560,27 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
   }
   home_labels=$(fm_backend_herdr_projection_home_labels)
   analysis=$(printf '%s' "$list" | jq -c --arg created "$created" --arg parent "$parent" --arg parent_ws "$parent_ws" \
-    --arg home_labels "$home_labels" '
+    --arg home_labels "$home_labels" --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" '
+    def unmark: if type == "string" then ltrimstr($mark) else . end;
     def is_parent:
       if ($parent_ws | length) > 0
       then .workspace_id == $parent_ws
-      else (.label | type) == "string" and .label == $parent
+      else (.label | type) == "string" and (.label | unmark) == $parent
       end;
     def home_labels:
       [($home_labels | split("\n")[]), $parent | select(length > 0)];
     def is_top_level_parent:
       (.label | type) == "string"
-      and ((.label == "firstmate") or (.label | test("^2ndmate-[^/]+$"))
-        or (.label as $label | any(home_labels[]; . == $label)));
+      and (((.label | unmark) == "firstmate") or (.label | unmark | test("^2ndmate-[^/]+$"))
+        or (.label | unmark) as $label | any(home_labels[]; . == $label));
     def is_new_child:
       (.label | type) == "string"
-      and (.label | test("^└ .+ · p:[A-Za-z0-9_-]{22}$"));
+      and (.label | unmark | test("^└ .+ · p:[A-Za-z0-9_-]{22}$"));
     def is_legacy_child:
       (.label | type) == "string"
-      and (.label | test("^(firstmate|2ndmate-[^/]+)/.+ · p:[A-Za-z0-9_-]{22}$"));
+      and (.label | unmark | test("^(firstmate|2ndmate-[^/]+)/.+ · p:[A-Za-z0-9_-]{22}$"));
     def is_legacy_child_for($owner):
-      is_legacy_child and (.label | startswith($owner + "/"));
+      is_legacy_child and (.label | unmark | startswith($owner + "/"));
     def is_child_for($owner):
       is_new_child or is_legacy_child_for($owner);
     (.result.workspaces // null) as $spaces
@@ -1579,7 +1606,7 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
         {valid: true, active_parent: null};
         if .valid == false then .
         elif ($spaces[$i] | is_top_level_parent) then
-          .active_parent = $spaces[$i].label
+          .active_parent = ($spaces[$i].label | unmark)
         elif ($spaces[$i] | is_new_child) then
           if .active_parent == null then .valid = false else . end
         elif ($spaces[$i] | is_legacy_child) then
@@ -1665,11 +1692,13 @@ fm_backend_herdr_projection_order_best_effort() {  # <session> <created-workspac
     echo "warning: herdr presentation workspace move failed or had an ambiguous response; leaving worker running without cleanup" >&2
     return 0
   fi
-  if ! printf '%s' "$response" | jq -e --arg created "$created" --arg parent "$parent" --arg parent_ws "$parent_ws" --argjson desired "$desired" '
+  if ! printf '%s' "$response" | jq -e --arg created "$created" --arg parent "$parent" --arg parent_ws "$parent_ws" --argjson desired "$desired" \
+    --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" '
+    def unmark: if type == "string" then ltrimstr($mark) else . end;
     def is_parent:
       if ($parent_ws | length) > 0
       then .workspace_id == $parent_ws
-      else (.label | type) == "string" and .label == $parent
+      else (.label | type) == "string" and (.label | unmark) == $parent
       end;
     .result.type == "workspace_list"
     and (.result.workspaces | type) == "array"
@@ -1741,8 +1770,8 @@ fm_backend_herdr_workspace_find_all() {  # <session>
   # compile error that `2>/dev/null` would silently swallow, making this find
   # ALWAYS return empty and every spawn mint a fresh "firstmate" workspace
   # (the workspace leak).
-  printf '%s' "$list" | jq -r --arg want "$label" \
-    '.result.workspaces[]? | select(.label == $want) | .workspace_id' 2>/dev/null
+  printf '%s' "$list" | jq -r --arg want "$label" --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" \
+    '.result.workspaces[]? | select((.label | type) == "string" and (.label | ltrimstr($mark)) == $want) | .workspace_id' 2>/dev/null
 }
 
 # fm_backend_herdr_workspace_find: this HOME's own workspace id inside
@@ -2034,7 +2063,7 @@ fm_backend_herdr_workspace_ensure() {  # <session> <cwd> [<launcher-relationship
     printf '%s' "$wsid"
     return 0
   fi
-  out=$(fm_backend_herdr_cli "$session" workspace create --cwd "$cwd" --label "$label" --no-focus 2>/dev/null) || return 1
+  out=$(fm_backend_herdr_cli "$session" workspace create --cwd "$cwd" --label "$(fm_backend_herdr_mark_label "$label" "${FM_BACKEND_HERDR_ACCOUNT_MARK_WANTED:-0}")" --no-focus 2>/dev/null) || return 1
   wsid=$(printf '%s' "$out" | jq -r '.result.workspace.workspace_id // empty' 2>/dev/null)
   [ -n "$wsid" ] || return 1
   FM_BACKEND_HERDR_WS_ID=$wsid
@@ -2455,11 +2484,12 @@ fm_backend_herdr_agent_alive() {  # <target>
 # 4th arg, so this function never even queries for a prune candidate in that
 # case. Echoes "<tab_id> <pane_id>" on success.
 fm_backend_herdr_create_task() {  # <container> <label> <cwd> <seeded_default_tab_id>
-  local container=$1 label=$2 cwd=$3 seeded_tab_id=${4:-} session wsid list dup_tabs dup dup_pane dup_tab_ids out tab_id pane_id remaining_dup_tabs
+  local container=$1 label=$2 cwd=$3 seeded_tab_id=${4:-} session wsid list base dup_tabs dup dup_pane dup_tab_ids out tab_id pane_id remaining_dup_tabs
   session=${container%%:*}
   wsid=${container#*:}
+  base=$(fm_backend_herdr_unmark_label "$label")
   list=$(fm_backend_herdr_cli "$session" tab list --workspace "$wsid" 2>/dev/null) || return 1
-  dup_tabs=$(printf '%s' "$list" | jq -r --arg want "$label" 'if (.result.tabs | type) == "array" then .result.tabs[] | select(.label == $want) | .tab_id else error("missing result.tabs") end' 2>/dev/null) || {
+  dup_tabs=$(printf '%s' "$list" | jq -r --arg want "$base" --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" 'if (.result.tabs | type) == "array" then .result.tabs[] | select((.label | type) == "string" and (.label | ltrimstr($mark)) == $want) | .tab_id else error("missing result.tabs") end' 2>/dev/null) || {
     echo "error: could not parse herdr tab list output for workspace $wsid (session $session)" >&2
     return 1
   }
@@ -2500,8 +2530,8 @@ EOF
       echo "error: could not parse herdr tab list output for workspace $wsid (session $session)" >&2
       return 1
     fi
-    remaining_dup_tabs=$(printf '%s' "$list" | jq -r --arg want "$label" --arg replacement "$tab_id" \
-      '.result.tabs[]? | select(.label == $want and .tab_id != $replacement) | .tab_id' 2>/dev/null)
+    remaining_dup_tabs=$(printf '%s' "$list" | jq -r --arg want "$base" --arg replacement "$tab_id" --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" \
+      '.result.tabs[]? | select((.label | type) == "string" and (.label | ltrimstr($mark)) == $want and .tab_id != $replacement) | .tab_id' 2>/dev/null)
     remaining_dup_tabs=${remaining_dup_tabs//$'\n'/ }
     if [ -n "$remaining_dup_tabs" ]; then
       echo "error: failed to remove preexisting herdr tab(s) $remaining_dup_tabs for label '$label' in workspace $wsid (session $session)" >&2
@@ -2655,10 +2685,10 @@ fm_backend_herdr_projection_cleanup_exact() {  # <session> <task-pane> <seeded-p
 fm_backend_herdr_projection_parent_workspace_exact() {  # <session> <parent-label>
   local session=$1 parent_label=$2 list
   list=$(fm_backend_herdr_cli "$session" workspace list 2>/dev/null) || return 1
-  printf '%s' "$list" | jq -er --arg parent_label "$parent_label" '
+  printf '%s' "$list" | jq -er --arg parent_label "$parent_label" --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" '
     (.result.workspaces // null) as $spaces
     | select(($spaces | type) == "array")
-    | [$spaces[]? | select(.label == $parent_label)]
+    | [$spaces[]? | select((.label | type) == "string" and (.label | ltrimstr($mark)) == $parent_label)]
     | if length == 1
         and (.[0].workspace_id | type) == "string"
         and (.[0].workspace_id | length) > 0
@@ -2681,21 +2711,23 @@ fm_backend_herdr_projection_live_binding_matches() {  # <session> <token> <works
     --arg workspace "$workspace" \
     --arg parent_workspace "$parent_workspace" \
     --arg parent_label "$parent_label" \
-    --arg workspace_label "$workspace_label" '
+    --arg workspace_label "$workspace_label" \
+    --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" '
+      def unmark: if type == "string" then ltrimstr($mark) else . end;
       def is_new_child:
         (.label | type) == "string"
-        and (.label | test("^└ .+ · p:[A-Za-z0-9_-]{22}$"));
+        and (.label | unmark | test("^└ .+ · p:[A-Za-z0-9_-]{22}$"));
       def is_legacy_child_for($owner):
         (.label | type) == "string"
-        and (.label | test("^(firstmate|2ndmate-[^/]+)/.+ · p:[A-Za-z0-9_-]{22}$"))
-        and (.label | startswith($owner + "/"));
+        and (.label | unmark | test("^(firstmate|2ndmate-[^/]+)/.+ · p:[A-Za-z0-9_-]{22}$"))
+        and (.label | unmark | startswith($owner + "/"));
       (.result.workspaces // null) as $spaces
       | select(($spaces | type) == "array")
       | select(([$spaces[]? | select(.workspace_id == $workspace)] | length) == 1)
       | select(([$spaces[]? | select(.workspace_id == $workspace and .label == $workspace_label)] | length) == 1)
       | select(([$spaces[]? | select((.label | type) == "string" and (.label | endswith(" · p:" + $token)))] | length) == 1)
       | select(([$spaces[]? | select((.label | type) == "string" and (.label | endswith(" · p:" + $token)) and .workspace_id == $workspace)] | length) == 1)
-      | select(([$spaces[]? | select(.workspace_id == $parent_workspace and .label == $parent_label)] | length) == 1)
+      | select(([$spaces[]? | select(.workspace_id == $parent_workspace and (.label | type) == "string" and (.label | unmark) == $parent_label)] | length) == 1)
       | ([range(0; $spaces | length) | select($spaces[.].workspace_id == $parent_workspace)]) as $parents
       | ([range(0; $spaces | length) | select($spaces[.].workspace_id == $workspace)]) as $children
       | select(($parents | length) == 1 and ($children | length) == 1)
@@ -3568,8 +3600,8 @@ fm_backend_herdr_resolve_bare_selector() {  # <name>
   while IFS= read -r session; do
     [ -n "$session" ] || continue
     tabs=$(fm_backend_herdr_cli "$session" tab list 2>/dev/null) || continue
-    tab_id=$(printf '%s' "$tabs" | jq -r --arg want "$name" \
-      '.result.tabs[]? | select(.label == $want) | .tab_id' 2>/dev/null | head -1)
+    tab_id=$(printf '%s' "$tabs" | jq -r --arg want "$name" --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" \
+      '.result.tabs[]? | select((.label | type) == "string" and (.label | ltrimstr($mark)) == $want) | .tab_id' 2>/dev/null | head -1)
     [ -n "$tab_id" ] || continue
     wsid=$(printf '%s' "$tabs" | jq -r --arg tab "$tab_id" '.result.tabs[]? | select(.tab_id == $tab) | .workspace_id' 2>/dev/null | head -1)
     [ -n "$wsid" ] || continue
@@ -3605,7 +3637,7 @@ fm_backend_herdr_list_live() {  # <session>
     pane_id=$(fm_backend_herdr_pane_for_tab "$session" "$wsid" "$tab_id") || continue
     [ -n "$pane_id" ] || continue
     printf '%s:%s\t%s\n' "$session" "$pane_id" "$label"
-  done < <(printf '%s' "$tabs" | jq -r '.result.tabs[]? | select(.label | startswith("fm-")) | "\(.tab_id)\t\(.label)"' 2>/dev/null)
+  done < <(printf '%s' "$tabs" | jq -r --arg mark "$FM_BACKEND_HERDR_ACCOUNT_MARK" '.result.tabs[]? | select((.label | type) == "string") | (.label | ltrimstr($mark)) as $label | select($label | startswith("fm-")) | "\(.tab_id)\t\($label)"' 2>/dev/null)
 }
 
 # --- native event push: pane.agent_status_changed subscriber -----------------
