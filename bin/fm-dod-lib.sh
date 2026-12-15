@@ -259,7 +259,12 @@ Two firstmate-specific rules layer on top of that guidance:
 - NEVER pass \`--yes\` (or \`-y\`) to \`$pipeline axi run\` or \`$pipeline axi respond\`. It is banned fleet-wide.
   It auto-resolves every gate including ask-user findings with no escalation, and answering your own ask-user finding is a hard rule violation.
 
+Before starting $pipeline, check whether the repo hosts any GitHub checks: run \`git ls-files -- '.github/workflows/*.yml' '.github/workflows/*.yaml'\` in this worktree.
+If it prints nothing, the repo has no GitHub Actions workflows, so no CI checks will ever register; pass \`--skip ci\` to the \`$pipeline axi run\` that starts the run, and skip no other step.
+If it prints any file, do not pass \`--skip ci\`.
+
 After $completion_label reports CI green (the CI-ready return point - do not wait for it to keep monitoring in the background until merge), append \`done: PR {url} checks green\` and stop. You are finished.
+For a run started with \`--skip ci\`, the PR being open is the ready point: append \`done: PR {url} (no GitHub checks in this repo)\` instead and stop.
 EOF
       if [ "$mode" = no-mistakes-slim ]; then
         cat <<'EOF'

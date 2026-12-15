@@ -190,6 +190,15 @@ test_local_secondmate_delivers_terminal_ledger_line() {
   pass "secondmate delivers a child's terminal ledger line once, on the next poll, from the ledger alone"
 }
 
+test_no_checks_ready_line_still_yields_the_recorded_pr() {
+  make_world nochecks; bind_secondmate local
+  write_child "$MATE" child 'done: PR https://example.test/owner/repo/pull/7 (no GitHub checks in this repo)'
+  sed -i '/^pr=/d' "$MATE/state/child.meta"
+  FM_FAKE_CREW_STATE='unknown' run_reconcile "$MATE"
+  grep -Fq "pr=https://example.test/owner/repo/pull/7 mode=no-mistakes" "$MAIN/state/mate.status"     || fail "the no-checks ready line did not yield its PR: $(cat "$MAIN/state/mate.status" 2>/dev/null)"
+  pass "a no-checks ready line still delivers the child's PR"
+}
+
 # A busy child cannot keep later ledger outcomes from being visited, and is
 # retried on the next poll after its lifecycle lock becomes available.
 test_busy_child_does_not_starve_later_ledger_outcomes() {
@@ -820,6 +829,7 @@ test_reconciliation_never_calls_forge() {
 
 test_main_direct_terminal_presentation_receipt
 test_local_secondmate_delivers_terminal_ledger_line
+test_no_checks_ready_line_still_yields_the_recorded_pr
 test_busy_child_does_not_starve_later_ledger_outcomes
 test_secondmate_ledger_delivery_carries_report_and_failure
 test_pr_field_requires_recorded_pr_or_ready_signal_line

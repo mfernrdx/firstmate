@@ -766,6 +766,22 @@ test_ci_ready_done_log_beats_monitoring_run() {
   pass "ci-ready status log beats monitoring run"
 }
 
+test_ci_skipped_no_checks_done_log_beats_monitoring_run() {
+  reset_fakes
+  local d; d=$(new_case ci-skipped)
+  make_repo_on_branch "$d/wt" fm/feat-cis
+  make_fakebin "$d" >/dev/null
+  fm_write_meta "$d/state/feat-cis.meta" "window=fm:fm-feat-cis" "worktree=$d/wt" "kind=ship"
+  printf 'done: PR https://github.com/o/r/pull/2 (no GitHub checks in this repo)\n' > "$d/state/feat-cis.status"
+  FM_FAKE_AXI_STATUS="$(run_ci_monitoring fm/feat-cis)"
+  local out; out=$(run_crew_state "$d" feat-cis)
+  assert_contains "$out" "state: done" "no-checks ready line -> done"
+  assert_contains "$out" "source: status-log" "no-checks ready state comes from the status log"
+  assert_contains "$out" "no GitHub checks" "no-checks detail preserves the report"
+  assert_not_contains "$out" "state: working" "no-checks ready is not hidden by monitoring run"
+  pass "no-checks ready line beats monitoring run"
+}
+
 # Regression for the PR #252 incident: the crew's own status log never got a
 # "done: ... checks green" line (log_reports_ci_ready above does not apply),
 # but the ci step's log tail shows CI is actually green and only waiting on
@@ -2542,6 +2558,7 @@ test_genuine_parked_not_superseded
 test_scalar_gate_parked_not_superseded
 test_gate_block_parked_not_superseded
 test_ci_ready_done_log_beats_monitoring_run
+test_ci_skipped_no_checks_done_log_beats_monitoring_run
 test_ci_monitoring_checks_green_surfaces_done
 test_top_level_ci_checks_green_surfaces_done
 test_ci_monitoring_no_checks_terminal_surfaces_done

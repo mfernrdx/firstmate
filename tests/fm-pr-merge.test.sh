@@ -2386,6 +2386,25 @@ test_check_runs_never_supersede_status_contexts() {
   pass "fm-pr-merge never lets a check run supersede a legacy status context"
 }
 
+# A repo with no hosted CI reports an empty rollup; that is not red.
+test_empty_check_rollup_merges() {
+  local case_dir rc head
+  head=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+  case_dir=$(make_case github-empty-rollup)
+  mkdir -p "$case_dir/wt"
+  add_gh_mocks "$case_dir" "$head"
+  write_github_rollup_json "$case_dir" "$head"
+
+  set +e
+  run_pr_merge "$case_dir" task-x1 https://github.com/example/repo/pull/98 \
+    > "$case_dir/stdout" 2> "$case_dir/stderr"
+  rc=$?
+  set -e
+  expect_code 0 "$rc" "github-empty-rollup: a PR with zero checks must merge"
+  assert_logged_gh_merge "$case_dir" 98 example/repo --squash
+  pass "fm-pr-merge merges a PR whose repo reports zero checks"
+}
+
 # The inverse, and the one that matters most: a check whose current run failed is
 # still red however many earlier runs of it passed.
 test_current_failed_check_run_still_refuses() {
@@ -3028,6 +3047,7 @@ test_backend_override_bypasses_unreadable_user_config
 test_github_red_checks_refuse_and_allow_red_waives_named
 test_superseded_failed_check_run_no_longer_refuses
 test_check_runs_never_supersede_status_contexts
+test_empty_check_rollup_merges
 test_current_failed_check_run_still_refuses
 test_late_finishing_old_success_does_not_hide_current_failure
 test_late_finishing_old_cancellation_is_superseded
