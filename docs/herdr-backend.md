@@ -381,9 +381,9 @@ Real Herdr tests use the named lab helper and default-session tripwire.
 
 ## Work-account mark
 
-A Claude agent launched with `CLAUDE_CONFIG_DIR` pointing at a non-default store (the work account) gets a leading green check (`✅ `) on its Herdr sidebar label: the projected task workspace and a secondmate's home workspace.
+A Claude agent launched with `CLAUDE_CONFIG_DIR` pointing at a non-default store (the work account) gets a leading green check (`✅ `) on its Herdr labels: the projected task workspace, the flat-layout task tab (`✅ fm-<id>`), and a secondmate's home workspace.
 `bin/fm-spawn.sh` decides at spawn from the resolved launch env and records `account_mark=1` in the task meta, which a relaunch reuses.
-The unmarked label stays the canonical identity: every matcher (home lookup, projection ordering, journal validation, session cleanup) accepts a live label with or without the mark.
-The flat-layout tab label `fm-<id>` is not marked.
+Only a secondmate launch marks a home workspace; a crewmate or scout never marks the shared home it lands in.
+The unmarked label stays the canonical identity: every matcher (home lookup, projection ordering, journal validation, session cleanup, task-tab duplicate and live-tab lookup) accepts a live label with or without the mark.
 Herdr renames a workspace in place, so `bin/fm-herdr-relabel.sh` marks already-running secondmates without restarting them.
 `tests/fm-herdr-account-mark.test.sh` covers the decision, matching, creation, and relabel.

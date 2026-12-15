@@ -40,15 +40,19 @@ test_label_helpers() {
   pass "account mark: label helpers add and strip the mark"
 }
 
-make_stub() {  # <dir> <workspace-list-json>
+make_stub() {  # <dir> <workspace-list-json> [<tab-list-json>]
   mkdir -p "$1/bin"
   printf '%s' "$2" > "$1/list.json"
+  printf '%s' "${3:-{\"result\":{\"tabs\":[]\}\}}" > "$1/tabs.json"
   cat > "$1/bin/herdr" <<SH
 #!/usr/bin/env bash
 printf '%s\n' "\$*" >> "$1/log"
 case "\$1 \$2" in
   "workspace list") cat "$1/list.json" ;;
   "workspace create") printf '{"result":{"workspace":{"workspace_id":"w9"},"tab":{"tab_id":"t9"}}}' ;;
+  "tab list") cat "$1/tabs.json" ;;
+  "tab create") printf '{"result":{"tab":{"tab_id":"t8"},"root_pane":{"pane_id":"p8"}}}' ;;
+  "pane list") printf '{"result":{"panes":[{"pane_id":"p1","tab_id":"t1"}]}}' ;;
 esac
 exit 0
 SH
@@ -81,6 +85,31 @@ test_ensure_creates_marked_workspace() {
   pass "account mark: new workspaces are created marked only for the work account"
 }
 
+test_create_task_marks_tab_and_matches_unmarked_duplicate() {
+  local d="$TMP_ROOT/tab" out
+  make_stub "$d" '{"result":{"workspaces":[]}}'
+  out=$(PATH="$d/bin:$PATH" run_adapter "$TMP_ROOT/h" 'fm_backend_herdr_create_task s:w1 "✅ fm-t1" /tmp ""') \
+    || fail "marked create_task failed: $(cat "$d/log")"
+  [ "$out" = "t8 p8" ] || fail "create_task gave '$out'"
+  grep -q -- "tab create --workspace w1 --cwd /tmp --label ${MARK}fm-t1" "$d/log" || fail "tab should be created marked: $(cat "$d/log")"
+  make_stub "$d" '{"result":{"workspaces":[]}}' '{"result":{"tabs":[{"tab_id":"t1","label":"fm-t1"}]}}'
+  rm -f "$d/log"
+  out=$(PATH="$d/bin:$PATH" run_adapter "$TMP_ROOT/h" 'fm_backend_herdr_create_task s:w1 "✅ fm-t1" /tmp ""' 2>&1) \
+    && fail "an unmarked live tab must block a marked duplicate"
+  case "$out" in *"already exists"*) ;; *) fail "expected duplicate refusal, got '$out'" ;; esac
+  grep -q "tab create" "$d/log" && fail "no tab may be created over a live duplicate"
+  pass "account mark: flat task tab is created marked and duplicates match with or without the mark"
+}
+
+test_list_live_reports_marked_tab_by_base_label() {
+  local d="$TMP_ROOT/live" out
+  make_stub "$d" '{"result":{"workspaces":[{"workspace_id":"w1","label":"✅ firstmate"}]}}' \
+    '{"result":{"tabs":[{"tab_id":"t1","label":"✅ fm-t1"},{"tab_id":"t2","label":"1"}]}}'
+  out=$(PATH="$d/bin:$PATH" run_adapter "$TMP_ROOT/h" 'fm_backend_herdr_list_live s')
+  [ "$out" = "s:p1	fm-t1" ] || fail "list_live gave '$out'"
+  pass "account mark: live-tab discovery finds a marked task tab by its base label"
+}
+
 test_projection_parent_lookup_accepts_mark() {
   local d="$TMP_ROOT/parent" out
   make_stub "$d" '{"result":{"workspaces":[{"workspace_id":"w1","label":"✅ 2ndmate-sm4"}]}}'
@@ -102,11 +131,9 @@ test_relabel_script() {
   printf 'account_mark=1\n' > "$home/state/sm3.meta"
   out=$(PATH="$d/bin:$PATH" FM_HOME="$home" bash "$ROOT/bin/fm-herdr-relabel.sh" 2>&1) || fail "relabel failed: $out"
   grep -q -- "workspace rename w3 ${MARK}2ndmate-sm3" "$d/log" || fail "expected rename to marked label: $(cat "$d/log")"
-  # Explicit unmark works on a marked workspace found by its mark.
-  make_stub "$d" '{"result":{"workspaces":[{"workspace_id":"w3","label":"✅ 2ndmate-sm3"}]}}'
-  rm -f "$d/log"
-  PATH="$d/bin:$PATH" FM_HOME="$home" bash "$ROOT/bin/fm-herdr-relabel.sh" --unmark sm3 >/dev/null 2>&1 || fail "unmark failed"
-  grep -q -- "workspace rename w3 2ndmate-sm3" "$d/log" || fail "expected rename to plain label"
+  # --unmark is not an option.
+  PATH="$d/bin:$PATH" FM_HOME="$home" bash "$ROOT/bin/fm-herdr-relabel.sh" --unmark sm3 >/dev/null 2>&1
+  [ $? -eq 2 ] || fail "--unmark should be rejected as an unknown option"
   pass "fm-herdr-relabel.sh: renames recorded work-account secondmates in place"
 }
 
@@ -115,4 +142,6 @@ test_label_helpers
 test_find_all_matches_with_and_without_mark
 test_ensure_creates_marked_workspace
 test_projection_parent_lookup_accepts_mark
+test_create_task_marks_tab_and_matches_unmarked_duplicate
+test_list_live_reports_marked_tab_by_base_label
 test_relabel_script
