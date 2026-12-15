@@ -18,8 +18,10 @@ test_mark_decision() {
   mkdir -p "$home"
   run_adapter "$TMP_ROOT/h" 'fm_backend_herdr_account_mark_wanted claude /x/.claude-work' \
     || fail "a non-default Claude store should be marked"
+  # shellcheck disable=SC2016 # $HOME expands in the child shell, not here.
   run_adapter "$TMP_ROOT/h" 'fm_backend_herdr_account_mark_wanted claude "$HOME/.claude"' \
     && fail "the default store must not be marked"
+  # shellcheck disable=SC2016 # $HOME expands in the child shell, not here.
   run_adapter "$TMP_ROOT/h" 'fm_backend_herdr_account_mark_wanted claude "$HOME/.claude/"' \
     && fail "the default store with a trailing slash must not be marked"
   run_adapter "$TMP_ROOT/h" 'fm_backend_herdr_account_mark_wanted claude ""' \
