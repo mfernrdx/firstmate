@@ -378,3 +378,12 @@ tests/fm-afk-pi-herdr-return-e2e.test.sh
 
 Real Herdr tests use the named lab helper and default-session tripwire.
 [`verification/runtime-backends.md`](verification/runtime-backends.md#herdr) records the active version, CLI, projection, event, and lifecycle evidence without task-specific chronology.
+
+## Work-account mark
+
+A Claude agent launched with `CLAUDE_CONFIG_DIR` pointing at a non-default store (the work account) gets a leading green check (`✅ `) on its Herdr sidebar label: the projected task workspace and a secondmate's home workspace.
+`bin/fm-spawn.sh` decides at spawn from the resolved launch env and records `account_mark=1` in the task meta, which a relaunch reuses.
+The unmarked label stays the canonical identity: every matcher (home lookup, projection ordering, journal validation, session cleanup) accepts a live label with or without the mark.
+The flat-layout tab label `fm-<id>` is not marked.
+Herdr renames a workspace in place, so `bin/fm-herdr-relabel.sh` marks already-running secondmates without restarting them.
+`tests/fm-herdr-account-mark.test.sh` covers the decision, matching, creation, and relabel.
