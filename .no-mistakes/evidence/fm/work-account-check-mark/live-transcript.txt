@@ -1,0 +1,177 @@
+=== S1: flat work-account crewmate (first spawn creates the shared 'firstmate' home) ===
+$ CLAUDE_CONFIG_DIR=/home/michael/.claude-work fm-spawn.sh cmwork <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --mode no-mistakes --yolo off --backend herdr   (FM_HOME=primary)
+  tab label='✅ fm-cmwork' workspace label='firstmate' account_mark=1
+PASS - work crewmate tab is '✅ fm-cmwork'
+PASS - shared home workspace created by a work worker stays unmarked 'firstmate'
+PASS - meta records account_mark=1
+  pane: fake-claude worker running; CLAUDE_CONFIG_DIR=/home/michael/.claude-work
+PASS - worker actually launched on the work store
+=== S2: personal crewmates are unmarked (unset, default store with trailing slash) ===
+$ CLAUDE_CONFIG_DIR=<unset> fm-spawn.sh cmpers <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --mode no-mistakes --yolo off --backend herdr   (FM_HOME=primary)
+PASS - cmpers (CLAUDE_CONFIG_DIR=unset) tab is plain 'fm-cmpers'
+PASS - cmpers adopted the same 'firstmate' home (no duplicate home)
+PASS - cmpers meta has no account_mark
+$ CLAUDE_CONFIG_DIR=/home/michael/.claude/ fm-spawn.sh cmdef <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --mode no-mistakes --yolo off --backend herdr   (FM_HOME=primary)
+PASS - cmdef (CLAUDE_CONFIG_DIR=/home/michael/.claude/) tab is plain 'fm-cmdef'
+PASS - cmdef adopted the same 'firstmate' home (no duplicate home)
+PASS - cmdef meta has no account_mark
+=== S3 (adversarial): non-Claude harness with work CLAUDE_CONFIG_DIR is unmarked ===
+$ CLAUDE_CONFIG_DIR=/home/michael/.claude-work fm-spawn.sh cmcodex <proj> '/tmp/fm-mark-scripts/bin/codex --fake-worker' --mode no-mistakes --yolo off --backend herdr   (FM_HOME=primary)
+PASS - codex worker with work CLAUDE_CONFIG_DIR stays 'fm-cmcodex'
+=== S4: list-live recovery sees the marked tab by its canonical id ===
+  live: fm-lab-mark-197380:w1:p2	fm-cmwork
+  live: fm-lab-mark-197380:w1:p3	fm-cmpers
+  live: fm-lab-mark-197380:w1:p4	fm-cmdef
+  live: fm-lab-mark-197380:w1:p5	fm-cmcodex
+PASS - list_live reports marked tab as fm-cmwork
+=== S5: work-account secondmate gets '✅ 2ndmate-<id>'; personal secondmate stays plain ===
+$ CLAUDE_CONFIG_DIR=/home/michael/.claude-work fm-spawn.sh smwork <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --secondmate --backend herdr   (FM_HOME=primary)
+PASS - secondmate smwork home workspace is '✅ 2ndmate-smwork'
+$ CLAUDE_CONFIG_DIR=<unset> fm-spawn.sh smpers <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --secondmate --backend herdr   (FM_HOME=primary)
+PASS - secondmate smpers home workspace is '2ndmate-smpers'
+=== S6: a personal crewmate spawned FROM the marked secondmate home adopts '✅ 2ndmate-smwork' ===
+$ CLAUDE_CONFIG_DIR=<unset> fm-spawn.sh smcrew <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --mode no-mistakes --yolo off --backend herdr   (FM_HOME=smwork-home)
+PASS - crewmate landed in the marked secondmate workspace (matched with mark)
+PASS - secondmate workspace label unchanged by the personal crewmate
+PASS - personal crewmate tab unmarked inside marked workspace
+PASS - no duplicate 2ndmate-smwork workspace created
+=== S7: projected work-account crewmate gets a marked sidebar workspace; personal one plain ===
+$ CLAUDE_CONFIG_DIR=/home/michael/.claude-work fm-spawn.sh pwork <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --mode no-mistakes --yolo off --backend herdr   (FM_HOME=projhome)
+  pwork workspace='✅ └ pwork · p:X7EcBGwYtoKKSzx5JO3VoQ' tab='fm-pwork'; warnings: warning: /tmp/fm-mark-live.FAvRQ6/projhome/data/pwork/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches 
+PASS - projected work worker sidebar workspace is '✅ └ pwork · p:X7EcBGwYtoKKSzx5JO3VoQ'
+$ CLAUDE_CONFIG_DIR=<unset> fm-spawn.sh ppers <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --mode no-mistakes --yolo off --backend herdr   (FM_HOME=projhome)
+  ppers workspace='└ ppers · p:Mj9UB1cPWvSbiETb-_lPZg' tab='fm-ppers'; warnings: warning: /tmp/fm-mark-live.FAvRQ6/projhome/data/ppers/launch-brief.md records no delivery contract line (scaffolded before ship briefs recorded one); launching on the explicit --mode no-mistakes - confirm its definition of done matches 
+PASS - projected personal worker sidebar workspace is '└ ppers · p:Mj9UB1cPWvSbiETb-_lPZg' (no mark)
+  journal files: home-summary.json ppers.busy-gen ppers.busy-state ppers.herdr-presentation ppers.meta pwork.busy-gen pwork.busy-state pwork.herdr-presentation pwork.meta 
+--- herdr workspace list ---
+  w1	firstmate
+  w4	✅ └ pwork · p:X7EcBGwYtoKKSzx5JO3VoQ
+  w5	└ ppers · p:Mj9UB1cPWvSbiETb-_lPZg
+  w2	✅ 2ndmate-smwork
+  w3	2ndmate-smpers
+    [w1] tab w1:t2	✅ fm-cmwork
+    [w1] tab w1:t3	fm-cmpers
+    [w1] tab w1:t4	fm-cmdef
+    [w1] tab w1:t5	fm-cmcodex
+    [w4] tab w4:t2	fm-pwork
+    [w5] tab w5:t2	fm-ppers
+    [w2] tab w2:t2	✅ fm-smwork
+    [w2] tab w2:t3	fm-smcrew
+    [w3] tab w3:t2	fm-smpers
+--- rendered herdr client (sidebar) after spawns ---
+ spaces                  │  ✅ fm-cmwork     fm-cmpers     fm-cmdef     fm-cmcodex    +
+                         │treehouse get
+ · firstmate             │michael@easybotlabsHQ:/tmp/fm-mark-live.FAvRQ6/proj1$ treehouse get
+   master                │A new version of treehouse is available: v2.3.0 → v3.1.8
+ · ✅ └ pwork · p:X7Ec…  │Run "treehouse update" to update
+   master                │
+ · └ ppers · p:Mj9UB1c…  │🌳 Setting up worktree...
+   master                │🌳 Entered worktree at ~/.treehouse/proj1-88247c/1/proj1. Type 'exit' to return.
+ · ✅ 2ndmate-smwork     │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export GOTMPDIR=/tmp/fm-cmwork/gotmp
+ · 2ndmate-smpers        │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export FM_TASK_ID=cmwork
+                         │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export CHROME_DEVTOOLS_AXI_BROWSER_URL='http://127.0.0.1:9222'
+                         │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ CLAUDE_CONFIG_DIR='/home/michael/.claude-work' env -u CURSOR_AGENT
+                         │ -u CURSOR_INVOKED_AS -u GEMINI_CLI /tmp/fm-mark-scripts/bin/claude --fake-worker
+                         │fake-claude worker running; CLAUDE_CONFIG_DIR=/home/michael/.claude-work
+                         │
+                         │
+                         │
+                         │
+                         │
+ new               ● menu│
+─────────────────────────│
+ agents           grouped│
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                        «│
+=== S8: fm-herdr-relabel.sh marks a running secondmate in place ===
+$ CLAUDE_CONFIG_DIR=<unset> fm-spawn.sh smold <proj> '/tmp/fm-mark-scripts/bin/claude --fake-worker' --secondmate --backend herdr   (FM_HOME=primary)
+  before: '2ndmate-smold'
+  $ fm-herdr-relabel.sh  ->
+    relabeled smwork: ✅ 2ndmate-smwork
+PASS - default mode leaves an unrecorded secondmate unmarked
+PASS - default mode leaves personal secondmate unmarked
+PASS - default mode keeps recorded work secondmate marked (no double mark)
+  $ fm-herdr-relabel.sh --mark smold  -> rc=0
+    relabeled smold: ✅ 2ndmate-smold
+PASS - --mark renamed the running secondmate to '✅ 2ndmate-smold'
+PASS - secondmate pane survived the rename in the same workspace
+  rerun --mark: relabeled smold: ✅ 2ndmate-smold
+PASS - re-running relabel is idempotent (no '✅ ✅ ')
+PASS - --unmark is rejected (rc=2), mark is kept
+PASS - --mark without ids is refused (rc=2)
+ spaces                  │  ✅ fm-cmwork     fm-cmpers     fm-cmdef     fm-cmcodex    +
+                         │treehouse get
+ · firstmate             │michael@easybotlabsHQ:/tmp/fm-mark-live.FAvRQ6/proj1$ treehouse get
+   master                │A new version of treehouse is available: v2.3.0 → v3.1.8
+ · ✅ └ pwork · p:X7Ec…  │Run "treehouse update" to update
+   master                │
+ · └ ppers · p:Mj9UB1c…  │🌳 Setting up worktree...
+   master                │🌳 Entered worktree at ~/.treehouse/proj1-88247c/1/proj1. Type 'exit' to return.
+ · ✅ 2ndmate-smwork     │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export GOTMPDIR=/tmp/fm-cmwork/gotmp
+ · 2ndmate-smpers        │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export FM_TASK_ID=cmwork
+ · ✅ 2ndmate-smold      │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export CHROME_DEVTOOLS_AXI_BROWSER_URL='http://127.0.0.1:9222'
+                         │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ CLAUDE_CONFIG_DIR='/home/michael/.claude-work' env -u CURSOR_AGENT
+                         │ -u CURSOR_INVOKED_AS -u GEMINI_CLI /tmp/fm-mark-scripts/bin/claude --fake-worker
+                         │fake-claude worker running; CLAUDE_CONFIG_DIR=/home/michael/.claude-work
+                         │
+                         │
+                         │
+                         │
+                         │
+ new               ● menu│
+─────────────────────────│
+ agents           grouped│
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                        «│
+=== S9: teardown finds and closes marked tab / marked projected workspace ===
+PASS - teardown cmwork closed its marked pane
+PASS - teardown pwork closed its marked pane
+PASS - marked projected workspace removed on teardown
+PASS - personal sibling cmpers untouched
+--- herdr workspace list ---
+  w1	firstmate
+  w5	└ ppers · p:Mj9UB1cPWvSbiETb-_lPZg
+  w2	✅ 2ndmate-smwork
+  w3	2ndmate-smpers
+  w6	✅ 2ndmate-smold
+    [w1] tab w1:t3	fm-cmpers
+    [w1] tab w1:t4	fm-cmdef
+    [w1] tab w1:t5	fm-cmcodex
+    [w5] tab w5:t2	fm-ppers
+    [w2] tab w2:t2	✅ fm-smwork
+    [w2] tab w2:t3	fm-smcrew
+    [w3] tab w3:t2	fm-smpers
+    [w6] tab w6:t2	fm-smold
+SUMMARY: 32 passed, 0 failed

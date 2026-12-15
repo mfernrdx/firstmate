@@ -1,0 +1,40 @@
+ spaces                  │  ✅ fm-cmwork     fm-cmpers     fm-cmdef     fm-cmcodex    +
+                         │treehouse get
+ · firstmate             │michael@easybotlabsHQ:/tmp/fm-mark-live.FAvRQ6/proj1$ treehouse get
+   master                │A new version of treehouse is available: v2.3.0 → v3.1.8
+ · ✅ └ pwork · p:X7Ec…  │Run "treehouse update" to update
+   master                │
+ · └ ppers · p:Mj9UB1c…  │🌳 Setting up worktree...
+   master                │🌳 Entered worktree at ~/.treehouse/proj1-88247c/1/proj1. Type 'exit' to return.
+ · ✅ 2ndmate-smwork     │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export GOTMPDIR=/tmp/fm-cmwork/gotmp
+ · 2ndmate-smpers        │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export FM_TASK_ID=cmwork
+                         │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ export CHROME_DEVTOOLS_AXI_BROWSER_URL='http://127.0.0.1:9222'
+                         │michael@easybotlabsHQ:~/.treehouse/proj1-88247c/1/proj1$ CLAUDE_CONFIG_DIR='/home/michael/.claude-work' env -u CURSOR_AGENT
+                         │ -u CURSOR_INVOKED_AS -u GEMINI_CLI /tmp/fm-mark-scripts/bin/claude --fake-worker
+                         │fake-claude worker running; CLAUDE_CONFIG_DIR=/home/michael/.claude-work
+                         │
+                         │
+                         │
+                         │
+                         │
+ new               ● menu│
+─────────────────────────│
+ agents           grouped│
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                         │
+                        «│
