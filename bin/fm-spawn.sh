@@ -2817,8 +2817,8 @@ case "$BACKEND" in
     # workspace must never be adopted). A --secondmate launch is the exception -
     # it stands up a DIFFERENT home's own workspace by design - so it asks for
     # the per-home container instead of inheriting this launcher's.
-    # Work-account mark (backends/herdr.sh "Work-account mark"): every spawn and
-    # relaunch decides from the harness and CLAUDE_CONFIG_DIR it actually launches.
+    # Work-account mark (backends/herdr.sh "Work-account mark"): decided from the
+    # harness and CLAUDE_CONFIG_DIR launched, applied only to labels created here.
     ACCOUNT_MARK=0
     if fm_backend_herdr_account_mark_wanted "$HARNESS" "${CLAUDE_CONFIG_DIR:-}"; then
       ACCOUNT_MARK=1
