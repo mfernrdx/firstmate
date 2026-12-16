@@ -595,6 +595,26 @@ test_sweep_autostart_other_value_keeps_default() {
   pass "sweep: a config/secondmate-autostart value other than off keeps today's relaunch behavior"
 }
 
+test_sweep_autostart_always_relaunches_listed_only() {
+  local w fb tmuxfb log out
+  w=$(new_world sweep-autostart-always)
+  printf 'off\nalways sm1 # linear\nalways ghost\n' > "$w/home/config/secondmate-autostart"
+  add_sm_home "$w" sm1 firstmate:fm-sm1
+  add_sm_home "$w" sm2 firstmate:fm-sm2
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log")
+  assert_contains "$(cat "$log")" "new-window" "an always-listed dead secondmate must be relaunched"
+  assert_not_contains "$out" "secondmate sm1 down" "the always-listed mate is not reported as left down"
+  assert_contains "$out" "BOOTSTRAP_INFO: secondmate sm2 down; autostart off" "an unlisted mate stays down"
+  assert_contains "$out" "'always ghost' but no such registered secondmate" "an unknown always id is reported"
+  assert_not_contains "$out" "always sm1" "a registered always id is not reported as unknown"
+  [ "$(printf '%s\n' "$out" | grep -c "always ghost")" = 1 ] || fail "unknown id must print exactly one line: $out"
+  [ "$(grep -c new-window "$log")" = 1 ] || fail "only the listed mate may be relaunched: $(cat "$log")"
+  pass "sweep: always lines relaunch listed mates, leave others down, ignore unknown ids"
+}
+
+
 test_tmux_agent_state_classifies
 test_tmux_agent_state_rejects_malformed_targets_before_probe
 test_herdr_agent_state_preserves_husk_classifier
@@ -613,5 +633,6 @@ test_sweep_noop_with_no_secondmate_meta
 test_sweep_autostart_off_leaves_dead_secondmate_down
 test_sweep_autostart_off_still_ignores_live_secondmate
 test_sweep_autostart_other_value_keeps_default
+test_sweep_autostart_always_relaunches_listed_only
 
 echo "# all fm-secondmate-liveness tests passed"
