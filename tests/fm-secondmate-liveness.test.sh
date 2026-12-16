@@ -553,9 +553,20 @@ test_sweep_autostart_off_leaves_dead_secondmate_down() {
     assert_contains "$out" "BOOTSTRAP_INFO: secondmate sm1 down; autostart off, start it when work is routed" \
       "autostart off should report a skipped $mode secondmate as a no-action fact"
     assert_not_contains "$out" "SECONDMATE_LIVENESS:" "a skipped lazy-start secondmate is not an actionable diagnostic"
-    [ ! -s "$log" ] || fail "autostart off must neither kill nor relaunch a $mode secondmate: $(cat "$log")"
+    assert_not_contains "$(cat "$log")" "new-window" "autostart off must not relaunch a $mode secondmate"
+    if [ "$mode" = dead ]; then
+      assert_contains "$(cat "$log")" "kill-window -t =firstmate:=fm-sm1" \
+        "autostart off should still close a dead secondmate's agent-less window"
+      out=$(PATH="$tmuxfb:$fb:$BASE_PATH" TMUX='' FM_BACKEND=tmux FM_HOME="$w/home" \
+        FM_TEST_PANE_CMD=zsh FM_TMUX_CALL_LOG="$log" FM_SPAWN_NO_GUARD=1 \
+        "$ROOT/bin/fm-spawn.sh" sm1 --secondmate 2>&1) \
+        || fail "the documented lazy start must work after a skipped dead secondmate: $out"
+      assert_contains "$(cat "$log")" "new-window" "the later lazy start should create the secondmate window"
+    else
+      assert_not_contains "$(cat "$log")" "kill-window" "a missing secondmate has no endpoint to close"
+    fi
   done
-  pass "sweep: config/secondmate-autostart=off leaves dead and missing secondmates down with one info line"
+  pass "sweep: config/secondmate-autostart=off leaves dead and missing secondmates down, startable later"
 }
 
 test_sweep_autostart_off_still_ignores_live_secondmate() {

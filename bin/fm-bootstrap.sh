@@ -832,15 +832,15 @@ secondmate_liveness_one() {  # <meta> <id>
       fi
       ;;
     dead|missing)
-      if secondmate_autostart_off; then
-        report_autostart_skipped "$id" "endpoint $agent_state (backend=$backend)"
-        return 0
-      fi
       if [ "$agent_state" = dead ]; then
         cause="confirmed agent absence on existing endpoint"
         fm_backend_kill "$backend" "$target" 2>/dev/null || true
       else
         cause="recorded endpoint confidently missing"
+      fi
+      if secondmate_autostart_off; then
+        report_autostart_skipped "$id" "$cause; backend=$backend"
+        return 0
       fi
       if out=$(FM_SPAWN_NO_GUARD=1 "$FM_ROOT/bin/fm-spawn.sh" "$id" --secondmate 2>&1); then
         secondmate_note_respawned "$id"
