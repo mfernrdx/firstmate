@@ -1,0 +1,20 @@
+=== scenario: s3-off-not-first
+--- config/secondmate-autostart:
+always linear-mate
+off
+--- registered mates (id:state before bootstrap): linear-mate:missing mate-a:dead mate-b:missing
+--- tmux windows BEFORE:
+  main [bash]
+  fm-mate-a [bash]
+--- bin/fm-bootstrap.sh output:
+  SECONDMATE_LIVENESS: secondmate mate-a: respawn failed after confirmed agent absence on existing endpoint: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task mate-a rather than racing it
+  SECONDMATE_LIVENESS: secondmate mate-b: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task mate-b rather than racing it
+  SECONDMATE_SYNC: secondmate linear-mate: skipped: primary default-branch commit cannot be resolved
+  SECONDMATE_SYNC: secondmate mate-a: skipped: primary default-branch commit cannot be resolved
+  SECONDMATE_SYNC: secondmate mate-b: skipped: primary default-branch commit cannot be resolved
+--- bootstrap exit: 0
+--- tmux windows AFTER:
+  main [bash]
+  fm-linear-mate [claude]
+--- agent launches recorded by fake claude:
+agent launched in   <scratch>/linear-mate

@@ -1,0 +1,21 @@
+=== scenario: s1-always-linear
+--- config/secondmate-autostart:
+off
+  always   linear-mate   # the Linear mate polls Linear
+always ghost-mate
+--- registered mates (id:state before bootstrap): linear-mate:missing mate-a:dead mate-b:missing
+--- tmux windows BEFORE:
+  main [bash]
+  fm-mate-a [bash]
+--- bin/fm-bootstrap.sh output:
+  BOOTSTRAP_INFO: secondmate mate-a down; autostart off, start it when work is routed (confirmed agent absence on existing endpoint; backend=tmux)
+  BOOTSTRAP_INFO: secondmate mate-b down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+  SECONDMATE_SYNC: secondmate linear-mate: skipped: primary default-branch commit cannot be resolved
+  SECONDMATE_SYNC: secondmate mate-a: skipped: primary default-branch commit cannot be resolved
+  SECONDMATE_SYNC: secondmate mate-b: skipped: primary default-branch commit cannot be resolved
+--- bootstrap exit: 0
+--- tmux windows AFTER:
+  main [bash]
+  fm-linear-mate [claude]
+--- agent launches recorded by fake claude:
+agent launched in   <scratch>/linear-mate

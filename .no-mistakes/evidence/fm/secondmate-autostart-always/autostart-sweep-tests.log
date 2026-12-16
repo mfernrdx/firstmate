@@ -1,0 +1,5 @@
+ok - sweep: config/secondmate-autostart=off leaves dead and missing secondmates down, startable later
+ok - sweep: autostart off says nothing about an already-live secondmate
+ok - sweep: a config/secondmate-autostart value other than off keeps today's relaunch behavior
+ok - sweep: always lines relaunch listed mates, leave others down, ignore unknown ids
+# all fm-secondmate-liveness tests passed
