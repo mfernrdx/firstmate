@@ -339,6 +339,7 @@ if [ -n "${FM_FAKE_TMUX_LOG:-}" ]; then
 fi
 case "$*" in
   list-windows*)
+    [ "${FM_FAKE_TMUX_NO_WINDOWS:-0}" = 1 ] && exit 0
     sed -n 's/^window=[^:]*://p' "${FM_HOME:?}"/state/*.meta
     exit 0
     ;;
@@ -453,6 +454,33 @@ test_bootstrap_sweep_nudges_only_instruction_change() {
   # The non-live home is never touched by the bootstrap sweep.
   [ "$(head_of "$w/sm-nonlive")" = "$c1" ] || fail "a home with no live meta was swept"
   pass "T8 bootstrap sweeps live homes and sends exactly one marked nudge for the instruction change"
+}
+
+test_bootstrap_autostart_off_never_nudges_left_down_secondmate() {
+  local w c1 c2 fakebin out log
+  w=$(new_world autostart-off-no-nudge)
+  c1=$(head_of "$w/main")
+  add_sm_worktree "$w" sm-instr "$c1"
+  bump_primary "$w" instr
+  c2=$(head_of "$w/main")
+  mkdir -p "$w/home/config"
+  printf 'off\n' > "$w/home/config/secondmate-autostart"
+  fakebin=$(make_fake_toolchain "$w")
+  log="$w/tmux.log"
+
+  out=$(PATH="$fakebin:$BASE_PATH" FM_HOME="$w/home" FM_ROOT_OVERRIDE="$w/main" \
+    FM_SEND_SETTLE=0 FM_FAKE_TMUX_LOG="$log" FM_FAKE_TMUX_NO_WINDOWS=1 \
+    "$ROOT/bin/fm-bootstrap.sh" 2>/dev/null)
+
+  assert_contains "$out" "BOOTSTRAP_INFO: secondmate sm-instr down; autostart off" \
+    "the down secondmate should be left down under autostart off"
+  [ "$(head_of "$w/sm-instr")" = "$c2" ] || fail "a left-down home should still fast-forward to the primary HEAD"
+  assert_not_contains "$out" "nudged fm-sm-instr" "a left-down secondmate must not be nudged"
+  assert_not_contains "$out" "NUDGE_SECONDMATES:" "a left-down secondmate needs no nudge retry"
+  [ ! -e "$w/home/state/sm-instr.inbox" ] || fail "a left-down secondmate must get no inbox record: $(ls "$w/home/state/sm-instr.inbox")"
+  [ ! -e "$w/home/state/.secondmate-nudge-pending/sm-instr.pending" ] \
+    || fail "a left-down secondmate must not keep a nudge retry marker"
+  pass "bootstrap: autostart off fast-forwards but never nudges a secondmate it left down"
 }
 
 test_bootstrap_nudge_send_uses_state_override() {
@@ -1351,6 +1379,7 @@ test_ff_inflight_feature_branch
 test_no_fetch_in_local_path
 test_sweep_nudge_requires_instruction_change
 test_bootstrap_sweep_nudges_only_instruction_change
+test_bootstrap_autostart_off_never_nudges_left_down_secondmate
 test_bootstrap_nudge_send_uses_state_override
 test_bootstrap_nudge_retry_rejects_malformed_marker_id
 test_bootstrap_nudge_failure_records_retry_marker

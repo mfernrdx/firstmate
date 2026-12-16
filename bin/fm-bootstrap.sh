@@ -259,6 +259,10 @@ bootstrap_parallel_finish() {
     [ -f "$f" ] || continue
     SECONDMATE_RESPAWNED_IDS="$SECONDMATE_RESPAWNED_IDS $(tr -d '\n' < "$f")"
   done
+  for f in "$BOOTSTRAP_PAR_DIR"/leftdown.*; do
+    [ -f "$f" ] || continue
+    SECONDMATE_LEFT_DOWN_IDS="${SECONDMATE_LEFT_DOWN_IDS:-} $(tr -d '\n' < "$f")"
+  done
   rm -rf "$BOOTSTRAP_PAR_DIR"
   unset FM_BOOTSTRAP_PARALLEL_DIR BOOTSTRAP_PAR_DIR BOOTSTRAP_PAR_N
 }
@@ -267,6 +271,19 @@ secondmate_note_respawned() {  # <id>
   SECONDMATE_RESPAWNED_IDS="$SECONDMATE_RESPAWNED_IDS $1"
   [ -n "${FM_BOOTSTRAP_PARALLEL_DIR:-}" ] || return 0
   printf '%s\n' "$1" > "$FM_BOOTSTRAP_PARALLEL_DIR/respawned.$1"
+}
+
+secondmate_note_left_down() {  # <id>
+  SECONDMATE_LEFT_DOWN_IDS="${SECONDMATE_LEFT_DOWN_IDS:-} $1"
+  [ -n "${FM_BOOTSTRAP_PARALLEL_DIR:-}" ] || return 0
+  printf '%s\n' "$1" > "$FM_BOOTSTRAP_PARALLEL_DIR/leftdown.$1"
+}
+
+secondmate_left_down() {  # <id>
+  case " ${SECONDMATE_LEFT_DOWN_IDS:-} " in
+    *" $1 "*) return 0 ;;
+  esac
+  return 1
 }
 
 fleet_sync_origin_backed_project_count() {
@@ -416,6 +433,7 @@ secondmate_sync() {
 
   fm_ff_after_instruction_update() {
     local id=$1 home=$2 _window=$3 instr=$4
+    secondmate_left_down "$id" && return 0
     secondmate_send_nudge "$id" "$home" "$primary_head" "$instr"
   }
 
@@ -458,6 +476,7 @@ secondmate_sync() {
           ;;
       esac
       [ "$remote" -ne 1 ] || continue
+      secondmate_left_down "$id" && continue
       meta="$STATE/$id.meta"
       [ -f "$meta" ] && [ "$(fm_meta_get "$meta" kind)" = secondmate ] || {
         echo "NUDGE_SECONDMATES: secondmate ${id:-unknown}: send failed: retry target has no live secondmate metadata"
@@ -536,7 +555,7 @@ secondmate_sync() {
       continue
     }
     reread_skip_pending=0
-    case " $SECONDMATE_RESPAWNED_IDS " in
+    case " $SECONDMATE_RESPAWNED_IDS ${SECONDMATE_LEFT_DOWN_IDS:-} " in
       *" $id "*) reread_skip_pending=1 ;;
     esac
     if [ "$reread_skip_pending" -eq 0 ] \
@@ -559,7 +578,9 @@ secondmate_sync() {
     else
       echo "SECONDMATE_SYNC: secondmate $id: skipped: inheritance failed"
     fi
-    if ! reread_out=$(FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" \
+    if secondmate_left_down "$id"; then
+      :
+    elif ! reread_out=$(FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" \
       FM_STATE_OVERRIDE="$STATE" \
       FM_CONFIG_REREAD_SKIP_PENDING="$reread_skip_pending" \
       fm_config_send_reread_nudge "$id" "$home_real" "$report" 2>&1); then
@@ -622,6 +643,7 @@ secondmate_sync() {
       converged=0
     fi
     [ "$remote_pending" -eq 0 ] || nudge_needed=1
+    secondmate_left_down "$id" && nudge_needed=0
     if [ "$converged" -eq 1 ] && [ "$nudge_needed" -eq 1 ]; then
       if out=$(FM_HOME="$FM_HOME" FM_ROOT_OVERRIDE="$FM_ROOT" FM_STATE_OVERRIDE="$STATE" \
         "$SCRIPT_DIR/fm-send.sh" "fm-$id" "$REMOTE_SECOND_MATE_NUDGE_MESSAGE" 2>&1); then
@@ -690,6 +712,7 @@ secondmate_liveness_sweep() {
   [ -d "$STATE" ] || return 0
   local meta id remote_host label __fm_timing_stamp parallel=0
   SECONDMATE_RESPAWNED_IDS=""
+  SECONDMATE_LEFT_DOWN_IDS=""
   if bootstrap_parallel_begin; then
     parallel=1
   fi
@@ -734,6 +757,7 @@ secondmate_autostart_off() {
 }
 
 report_autostart_skipped() {  # <id> <cause>
+  secondmate_note_left_down "$1"
   echo "BOOTSTRAP_INFO: secondmate $1 down; autostart off, start it when work is routed ($2)"
 }
 

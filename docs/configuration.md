@@ -522,6 +522,7 @@ When a running home advances and its loaded instruction surface (`AGENTS.md`, `b
 If that send fails, bootstrap keeps an idempotent retry marker and emits `NUDGE_SECONDMATES:` with the failure reason.
 The same bootstrap run emits `SECONDMATE_LIVENESS:` only when a registered secondmate is skipped or its relaunch fails; already-live and successfully relaunched secondmates are handled silently.
 `config/secondmate-autostart` is a local, gitignored file; the single value `off` makes that sweep leave every dead or missing secondmate down, local or remote, and print one `BOOTSTRAP_INFO: secondmate <id> down; autostart off, start it when work is routed` line per skipped mate.
+The same run still fast-forwards and propagates config into a mate it left down, but sends it no instruction or config re-read nudge, since a later launch reads both.
 Absent, or any other value, keeps the relaunch-everything default, and every other sweep is unchanged.
 With autostart off, the sweep still closes a dead local secondmate's agent-less endpoint, and you start a mate when work is routed to it with `bin/fm-spawn.sh <id> --secondmate`; `bin/fm-send.sh` never relaunches on its own.
 For a mid-session inherited local-material edit where tracked-file sync is not needed, run `bin/fm-config-push.sh`.
