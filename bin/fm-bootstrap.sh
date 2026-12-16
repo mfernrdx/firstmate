@@ -54,9 +54,8 @@
 #          With config/secondmate-autostart set to off (docs/configuration.md
 #          owns the key), a dead or missing secondmate is left down instead of
 #          relaunched (except ids named by `always <id>` lines) and prints the
-#          autostart-off BOOTSTRAP_INFO line; an unknown always id prints one
-#          ignored BOOTSTRAP_INFO line; that run
-#          sends it no instruction, config re-read, or pending-retry nudge.
+#          autostart-off BOOTSTRAP_INFO line; that run sends it no
+#          instruction, config re-read, or pending-retry nudge.
 #          A TANGLE line means the firstmate primary checkout (FM_ROOT) is stranded
 #          on a feature branch instead of its default branch - a crewmate's work
 #          landed in the primary instead of its own worktree; restore it per the line.
@@ -704,16 +703,6 @@ report_relaunch() {  # <id> <cause> <where>
   echo "BOOTSTRAP_INFO: secondmate $1 relaunched after $2 ($3)"
 }
 
-report_unknown_always_ids() {
-  local id
-  secondmate_autostart_off || return 0
-  while IFS= read -r id; do
-    [ -n "$id" ] || continue
-    grep -q '^kind=secondmate$' "$STATE/$id.meta" 2>/dev/null && continue
-    echo "BOOTSTRAP_INFO: config/secondmate-autostart names 'always $id' but no such registered secondmate exists; ignored"
-  done < <(secondmate_autostart_always_ids)
-}
-
 secondmate_liveness_sweep() {
   # Idempotent secondmate liveness guarantee - SESSION START ONLY. The detailed
   # state machine and its only recovery-authorizing states are owned by
@@ -733,7 +722,6 @@ secondmate_liveness_sweep() {
   if bootstrap_parallel_begin; then
     parallel=1
   fi
-  report_unknown_always_ids
   for meta in "$STATE"/*.meta; do
     [ -f "$meta" ] || continue
     grep -q '^kind=secondmate$' "$meta" 2>/dev/null || continue
@@ -782,7 +770,7 @@ secondmate_autostart_off() {  # [<id>]: true when lazy start applies to that mat
   local v
   v=$(secondmate_autostart_values | head -1 | tr -d '[:space:]') || return 1
   [ "$v" = off ] || return 1
-  [ -z "${1:-}" ] || ! secondmate_autostart_always_ids | grep -qx -- "$1"
+  [ -z "${1:-}" ] || ! secondmate_autostart_always_ids | grep -Fqx -- "$1"
 }
 
 report_autostart_skipped() {  # <id> <cause>

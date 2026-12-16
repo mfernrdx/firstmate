@@ -607,9 +607,7 @@ test_sweep_autostart_always_relaunches_listed_only() {
   assert_contains "$(cat "$log")" "new-window" "an always-listed dead secondmate must be relaunched"
   assert_not_contains "$out" "secondmate sm1 down" "the always-listed mate is not reported as left down"
   assert_contains "$out" "BOOTSTRAP_INFO: secondmate sm2 down; autostart off" "an unlisted mate stays down"
-  assert_contains "$out" "'always ghost' but no such registered secondmate" "an unknown always id is reported"
-  assert_not_contains "$out" "always sm1" "a registered always id is not reported as unknown"
-  [ "$(printf '%s\n' "$out" | grep -c "always ghost")" = 1 ] || fail "unknown id must print exactly one line: $out"
+  assert_not_contains "$out" "ghost" "an unknown always id is ignored silently"
   [ "$(grep -c new-window "$log")" = 1 ] || fail "only the listed mate may be relaunched: $(cat "$log")"
   pass "sweep: always lines relaunch listed mates, leave others down, ignore unknown ids"
 }
