@@ -53,8 +53,9 @@
 #          unless FM_BOOTSTRAP_VERBOSE_FACTS=1 requests BOOTSTRAP_INFO facts.
 #          With config/secondmate-autostart set to off (docs/configuration.md
 #          owns the key), a dead or missing secondmate is left down instead of
-#          relaunched and prints the autostart-off BOOTSTRAP_INFO line; that run
-#          sends it no instruction, config re-read, or pending-retry nudge.
+#          relaunched (except ids named by `always <id>` lines) and prints the
+#          autostart-off BOOTSTRAP_INFO line; that run sends it no
+#          instruction, config re-read, or pending-retry nudge.
 #          A TANGLE line means the firstmate primary checkout (FM_ROOT) is stranded
 #          on a feature branch instead of its default branch - a crewmate's work
 #          landed in the primary instead of its own worktree; restore it per the line.
@@ -751,14 +752,25 @@ secondmate_liveness_one_timed() {  # <meta> <id> <label>
 # timed; every `return` here was a `continue` in the loop and means exactly the
 # same thing - move on to the next secondmate. Respawned ids are recorded through
 # secondmate_note_respawned so a concurrent sweep can collect them after wait.
-# config/secondmate-autostart: the single value `off` turns on lazy start, so a
+# config/secondmate-autostart: the first value `off` turns on lazy start, so a
 # dead secondmate is left down at session start and started only when work is
-# routed to it. Absent or any other value keeps the relaunch-everything default.
-secondmate_autostart_off() {
-  local v
+# routed to it. Each further line `always <id>` exempts that secondmate, which
+# keeps the relaunch default. Absent or any other first value keeps the
+# relaunch-everything default.
+secondmate_autostart_values() {  # prints the config's non-empty lines, comments and blanks stripped
   [ -f "$CONFIG/secondmate-autostart" ] || return 1
-  v=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' "$CONFIG/secondmate-autostart" 2>/dev/null | grep -v '^$' | head -1)
-  [ "$v" = off ]
+  sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$CONFIG/secondmate-autostart" 2>/dev/null | grep -v '^$'
+}
+
+secondmate_autostart_always_ids() {
+  secondmate_autostart_values | sed -n 's/^always[[:space:]][[:space:]]*\([^[:space:]][^[:space:]]*\)[[:space:]]*$/\1/p'
+}
+
+secondmate_autostart_off() {  # [<id>]: true when lazy start applies to that mate
+  local v
+  v=$(secondmate_autostart_values | head -1 | tr -d '[:space:]') || return 1
+  [ "$v" = off ] || return 1
+  [ -z "${1:-}" ] || ! secondmate_autostart_always_ids | grep -Fqx -- "$1"
 }
 
 report_autostart_skipped() {  # <id> <cause>
@@ -826,7 +838,7 @@ secondmate_liveness_one() {  # <meta> <id>
         ;;
       dead|missing)
         cause="remote endpoint $agent_state on its configured host"
-        if secondmate_autostart_off; then
+        if secondmate_autostart_off "$id"; then
           report_autostart_skipped "$id" "$cause"
           return 0
         fi
@@ -867,7 +879,7 @@ secondmate_liveness_one() {  # <meta> <id>
       else
         cause="recorded endpoint confidently missing"
       fi
-      if secondmate_autostart_off; then
+      if secondmate_autostart_off "$id"; then
         report_autostart_skipped "$id" "$cause; backend=$backend"
         return 0
       fi

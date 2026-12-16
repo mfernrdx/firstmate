@@ -218,7 +218,7 @@ bin/fm-spawn.sh <id> --secondmate
 ```
 
 Use the recorded `home=` in meta.
-When `config/secondmate-autostart` is `off`, session start skips this relaunch and prints `BOOTSTRAP_INFO: secondmate <id> down; autostart off`; run the command when you route work to that mate ([`docs/configuration.md`](../../../docs/configuration.md) owns the key).
+When `config/secondmate-autostart` is `off` (except mates named by its `always <id>` lines), session start skips this relaunch and prints `BOOTSTRAP_INFO: secondmate <id> down; autostart off`; run the command when you route work to that mate ([`docs/configuration.md`](../../../docs/configuration.md) owns the key).
 If meta is missing but `data/secondmates.md` still registers the secondmate, respawn from the registry entry and its persistent home.
 For a remote route, the same command probes and relaunches only on the configured host.
 An SSH transport failure or unreadable remote endpoint remains unknown and must be reconciled on that host; never launch a local replacement.
