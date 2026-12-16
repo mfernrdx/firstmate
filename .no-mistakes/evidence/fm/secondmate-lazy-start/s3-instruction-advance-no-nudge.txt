@@ -1,0 +1,11 @@
+# primary = git copy of commit 5279376271b1f68a5fc91ad5dde37e9255d40596 + one AGENTS.md commit (a4bb2e465dd5332416778c9627d764f652cfdd4e); 2 secondmate worktree homes at old commit; autostart=off; no tmux session (post-WSL-restart)
+== bootstrap output
+BOOTSTRAP_INFO: secondmate builder down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate youtube down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+== home HEADs (expect a4bb2e465dd5332416778c9627d764f652cfdd4e)
+builder a4bb2e465dd5332416778c9627d764f652cfdd4e
+youtube a4bb2e465dd5332416778c9627d764f652cfdd4e
+== inbox / nudge-pending state for left-down mates:
+(none: no inbox record, no retry marker)
+== tmux windows
+main pid=3171664 cmd=bash

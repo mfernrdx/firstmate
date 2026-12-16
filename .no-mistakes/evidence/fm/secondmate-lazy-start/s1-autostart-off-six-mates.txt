@@ -1,0 +1,38 @@
+# product: git archive of commit 5279376271b1f68a5fc91ad5dde37e9255d40596; config/secondmate-autostart = off; 6 secondmate metas; real tmux 3.4 server on isolated TMUX_TMPDIR; fake no-usage 'claude' agent binary
+# builder/campaigns/mvp-mate = dead husk windows (bare shell), sales = live agent, linear-mate/youtube = no window
+== tmux windows BEFORE bootstrap
+main pid=3086952 cmd=bash
+fm-builder pid=3086958 cmd=bash
+fm-campaigns pid=3087030 cmd=bash
+fm-mvp-mate pid=3087053 cmd=bash
+fm-sales pid=3087082 cmd=claude
+== bin/fm-bootstrap.sh output
+BOOTSTRAP_INFO: secondmate builder down; autostart off, start it when work is routed (confirmed agent absence on existing endpoint; backend=tmux)
+BOOTSTRAP_INFO: secondmate campaigns down; autostart off, start it when work is routed (confirmed agent absence on existing endpoint; backend=tmux)
+BOOTSTRAP_INFO: secondmate linear-mate down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate mvp-mate down; autostart off, start it when work is routed (confirmed agent absence on existing endpoint; backend=tmux)
+BOOTSTRAP_INFO: secondmate youtube down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+== tmux windows AFTER bootstrap
+main pid=3086952 cmd=bash
+fm-sales pid=3087082 cmd=claude
+== agent processes launched by bootstrap: 0
+== lazy start: bin/fm-spawn.sh builder --secondmate
+fatal: not a git repository (or any of the parent directories): .git
+fatal: not a git repository (or any of the parent directories): .git
+warning: secondmate builder sync skipped before launch: primary default-branch commit cannot be resolved
+spawned builder harness=claude kind=secondmate mode=secondmate yolo=off window=firstmate:fm-builder worktree=/tmp/fmlive.9RtF/A_off/builder
+exit=0
+== tmux windows AFTER lazy start
+main pid=3086952 cmd=bash
+fm-builder pid=3089189 cmd=claude
+fm-sales pid=3087082 cmd=claude
+== agent launches log:
+== second bootstrap (autostart still off): builder now live must be left alone
+BOOTSTRAP_INFO: secondmate campaigns down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate linear-mate down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate mvp-mate down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate youtube down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+main pid=3086952 cmd=bash
+fm-builder pid=3089189 cmd=claude
+fm-sales pid=3087082 cmd=claude
+== agent launches total: 0

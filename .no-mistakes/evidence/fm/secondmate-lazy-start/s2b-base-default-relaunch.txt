@@ -1,0 +1,8 @@
+# BASE product (commit 68c1bd5, before this change), config absent, same world: builder husk + 5 missing
+SECONDMATE_LIVENESS: secondmate builder: respawn failed after confirmed agent absence on existing endpoint: error: this home's task set is locked by another operation (a forced teardown is enumerating
+SECONDMATE_LIVENESS: secondmate linear-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or
+SECONDMATE_LIVENESS: secondmate mvp-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or re
+SECONDMATE_LIVENESS: secondmate sales: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or remov
+SECONDMATE_LIVENESS: secondmate youtube: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or rem
+main pid=3146266 cmd=bash
+fm-campaigns pid=3148576 cmd=claude

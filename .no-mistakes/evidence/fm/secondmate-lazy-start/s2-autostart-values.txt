@@ -1,0 +1,61 @@
+# product: git archive of commit 5279376271b1f68a5fc91ad5dde37e9255d40596; real tmux 3.4 on isolated TMUX_TMPDIR; 6 mates, builder = dead husk, other 5 = no window
+===== case absent: config/secondmate-autostart = <absent> (expect: relaunch all 6 (default))
+SECONDMATE_LIVENESS: secondmate builder: respawn failed after confirmed agent absence on existing endpoint: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task builder rather than racing it
+SECONDMATE_LIVENESS: secondmate linear-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task linear-mate rather than racing it
+SECONDMATE_LIVENESS: secondmate mvp-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task mvp-mate rather than racing it
+SECONDMATE_LIVENESS: secondmate sales: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task sales rather than racing it
+SECONDMATE_LIVENESS: secondmate youtube: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task youtube rather than racing it
+-- tmux windows after bootstrap:
+main pid=3098425 cmd=bash
+fm-campaigns pid=3100759 cmd=claude
+-- live claude agents: 1/6
+===== case on: config/secondmate-autostart = on (expect: relaunch all 6 (non-off value keeps default))
+SECONDMATE_LIVENESS: secondmate builder: respawn failed after confirmed agent absence on existing endpoint: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task builder rather than racing it
+SECONDMATE_LIVENESS: secondmate linear-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task linear-mate rather than racing it
+SECONDMATE_LIVENESS: secondmate mvp-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task mvp-mate rather than racing it
+SECONDMATE_LIVENESS: secondmate sales: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task sales rather than racing it
+SECONDMATE_LIVENESS: secondmate youtube: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task youtube rather than racing it
+-- tmux windows after bootstrap:
+main pid=3106959 cmd=bash
+fm-campaigns pid=3109657 cmd=claude
+-- live claude agents: 1/6
+===== case OFF_upper: config/secondmate-autostart = OFF (expect: relaunch all 6 (only lowercase single value off counts))
+SECONDMATE_LIVENESS: secondmate builder: respawn failed after confirmed agent absence on existing endpoint: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task builder rather than racing it
+SECONDMATE_LIVENESS: secondmate linear-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task linear-mate rather than racing it
+SECONDMATE_LIVENESS: secondmate mvp-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task mvp-mate rather than racing it
+SECONDMATE_LIVENESS: secondmate sales: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task sales rather than racing it
+SECONDMATE_LIVENESS: secondmate youtube: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task youtube rather than racing it
+-- tmux windows after bootstrap:
+main pid=3114420 cmd=bash
+fm-campaigns pid=3116881 cmd=claude
+-- live claude agents: 1/6
+===== case off_comment: config/secondmate-autostart = \ \ off\ \ \ #\ lazy\ start\ before\ WSL\ restart (expect: leave all down (whitespace/comment stripped))
+BOOTSTRAP_INFO: secondmate builder down; autostart off, start it when work is routed (confirmed agent absence on existing endpoint; backend=tmux)
+BOOTSTRAP_INFO: secondmate campaigns down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate linear-mate down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate mvp-mate down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate sales down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate youtube down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+-- tmux windows after bootstrap:
+main pid=3121748 cmd=bash
+-- live claude agents: 0/6
+===== case off_after_comment_line: config/secondmate-autostart = $'# lazy\n\noff' (expect: leave all down (first non-comment line is off))
+BOOTSTRAP_INFO: secondmate builder down; autostart off, start it when work is routed (confirmed agent absence on existing endpoint; backend=tmux)
+BOOTSTRAP_INFO: secondmate campaigns down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate linear-mate down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate mvp-mate down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate sales down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+BOOTSTRAP_INFO: secondmate youtube down; autostart off, start it when work is routed (recorded endpoint confidently missing; backend=tmux)
+-- tmux windows after bootstrap:
+main pid=3125603 cmd=bash
+-- live claude agents: 0/6
+===== case empty: config/secondmate-autostart = '' (expect: relaunch all 6 (empty file = default))
+SECONDMATE_LIVENESS: secondmate builder: respawn failed after confirmed agent absence on existing endpoint: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task builder rather than racing it
+SECONDMATE_LIVENESS: secondmate linear-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task linear-mate rather than racing it
+SECONDMATE_LIVENESS: secondmate mvp-mate: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task mvp-mate rather than racing it
+SECONDMATE_LIVENESS: secondmate sales: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task sales rather than racing it
+SECONDMATE_LIVENESS: secondmate youtube: respawn failed after recorded endpoint confidently missing: error: this home's task set is locked by another operation (a forced teardown is enumerating or removing its tasks); refusing to create task youtube rather than racing it
+-- tmux windows after bootstrap:
+main pid=3130969 cmd=bash
+fm-campaigns pid=3133292 cmd=claude
+-- live claude agents: 1/6
