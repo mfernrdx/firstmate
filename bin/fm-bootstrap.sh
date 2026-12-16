@@ -723,6 +723,20 @@ secondmate_liveness_one_timed() {  # <meta> <id> <label>
 # timed; every `return` here was a `continue` in the loop and means exactly the
 # same thing - move on to the next secondmate. Respawned ids are recorded through
 # secondmate_note_respawned so a concurrent sweep can collect them after wait.
+# config/secondmate-autostart: the single value `off` turns on lazy start, so a
+# dead secondmate is left down at session start and started only when work is
+# routed to it. Absent or any other value keeps the relaunch-everything default.
+secondmate_autostart_off() {
+  local v
+  [ -f "$CONFIG/secondmate-autostart" ] || return 1
+  v=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' "$CONFIG/secondmate-autostart" 2>/dev/null | grep -v '^$' | head -1)
+  [ "$v" = off ]
+}
+
+report_autostart_skipped() {  # <id> <cause>
+  echo "BOOTSTRAP_INFO: secondmate $1 down; autostart off, start it when work is routed ($2)"
+}
+
 secondmate_liveness_one() {  # <meta> <id>
   local meta=$1 id=$2
   local window harness backend target agent_state out cause remote_host remote_rc readiness_reason route_out remote_backend
@@ -783,6 +797,10 @@ secondmate_liveness_one() {  # <meta> <id>
         ;;
       dead|missing)
         cause="remote endpoint $agent_state on its configured host"
+        if secondmate_autostart_off; then
+          report_autostart_skipped "$id" "$cause"
+          return 0
+        fi
         if out=$(FM_SPAWN_NO_GUARD=1 "$FM_ROOT/bin/fm-spawn.sh" "$id" --secondmate 2>&1); then
           secondmate_note_respawned "$id"
           report_relaunch "$id" "$cause" "host=$remote_host"
@@ -814,6 +832,10 @@ secondmate_liveness_one() {  # <meta> <id>
       fi
       ;;
     dead|missing)
+      if secondmate_autostart_off; then
+        report_autostart_skipped "$id" "endpoint $agent_state (backend=$backend)"
+        return 0
+      fi
       if [ "$agent_state" = dead ]; then
         cause="confirmed agent absence on existing endpoint"
         fm_backend_kill "$backend" "$target" 2>/dev/null || true

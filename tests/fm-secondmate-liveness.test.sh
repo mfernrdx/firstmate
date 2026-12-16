@@ -540,6 +540,50 @@ test_sweep_noop_with_no_secondmate_meta() {
   pass "sweep: a silent no-op with no kind=secondmate meta present (a secondmate home's own natural scoping)"
 }
 
+test_sweep_autostart_off_leaves_dead_secondmate_down() {
+  local w fb tmuxfb log out mode
+  for mode in dead missing; do
+    w=$(new_world "sweep-autostart-off-$mode")
+    printf 'off\n' > "$w/home/config/secondmate-autostart"
+    add_sm_home "$w" sm1 firstmate:fm-sm1
+    fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+    log="$w/calls.log"; : > "$log"
+    if [ "$mode" = dead ]; then out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log")
+    else out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" missing "$log"); fi
+    assert_contains "$out" "BOOTSTRAP_INFO: secondmate sm1 down; autostart off, start it when work is routed" \
+      "autostart off should report a skipped $mode secondmate as a no-action fact"
+    assert_not_contains "$out" "SECONDMATE_LIVENESS:" "a skipped lazy-start secondmate is not an actionable diagnostic"
+    [ ! -s "$log" ] || fail "autostart off must neither kill nor relaunch a $mode secondmate: $(cat "$log")"
+  done
+  pass "sweep: config/secondmate-autostart=off leaves dead and missing secondmates down with one info line"
+}
+
+test_sweep_autostart_off_still_ignores_live_secondmate() {
+  local w fb tmuxfb log out
+  w=$(new_world sweep-autostart-off-alive)
+  printf 'off\n' > "$w/home/config/secondmate-autostart"
+  add_sm_home "$w" sm1 firstmate:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" claude "$log")
+  assert_not_contains "$out" "autostart off" "a live secondmate needs no lazy-start report"
+  [ ! -s "$log" ] || fail "a live secondmate is never touched: $(cat "$log")"
+  pass "sweep: autostart off says nothing about an already-live secondmate"
+}
+
+test_sweep_autostart_other_value_keeps_default() {
+  local w fb tmuxfb log out
+  w=$(new_world sweep-autostart-on)
+  printf 'on\n' > "$w/home/config/secondmate-autostart"
+  add_sm_home "$w" sm1 firstmate:fm-sm1
+  fb=$(make_toolchain "$w"); tmuxfb=$(make_liveness_tmux "$w")
+  log="$w/calls.log"; : > "$log"
+  out=$(run_bootstrap "$tmuxfb:$fb" "$w/home" zsh "$log")
+  assert_not_contains "$out" "autostart off" "any value other than off keeps the default"
+  assert_contains "$(cat "$log")" "new-window" "a non-off value must still relaunch a dead secondmate"
+  pass "sweep: a config/secondmate-autostart value other than off keeps today's relaunch behavior"
+}
+
 test_tmux_agent_state_classifies
 test_tmux_agent_state_rejects_malformed_targets_before_probe
 test_herdr_agent_state_preserves_husk_classifier
@@ -555,5 +599,8 @@ test_sweep_never_acts_on_unverified_harness_dead_reading
 test_sweep_converges_no_retouch_once_alive
 test_sweep_skipped_under_detect_only
 test_sweep_noop_with_no_secondmate_meta
+test_sweep_autostart_off_leaves_dead_secondmate_down
+test_sweep_autostart_off_still_ignores_live_secondmate
+test_sweep_autostart_other_value_keeps_default
 
 echo "# all fm-secondmate-liveness tests passed"

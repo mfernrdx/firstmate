@@ -42,6 +42,7 @@ make_stubs() {  # <dir> -> echoes fakebin dir
 set -u
 case "${1:-}" in
   send-keys)
+    [ "${FM_FAKE_SEND_FAIL:-0}" = 1 ] && exit 1
     shift
     literal=0
     while [ $# -gt 0 ]; do
@@ -268,6 +269,21 @@ test_marked_send_preserves_trailing_newlines() {
   pass "fm-send: marked secondmate payload preserves trailing newline bytes in its record"
 }
 
+test_unreachable_secondmate_names_start_command() {
+  local dir fb log home err rc
+  dir="$TMP_ROOT/hint"; mkdir -p "$dir"
+  fb=$(make_stubs "$dir"); log="$dir/send.log"; err="$dir/send.err"
+  home=$(setup_home hint)
+  fm_write_secondmate_meta "$home/state/domain.meta" "$home" "sess:fm-domain"
+  : > "$log"
+  env PATH="$fb:$PATH" FM_ROOT_OVERRIDE="$home" FM_HOME="$home" FM_SEND_LOG="$log" \
+    FM_SEND_SETTLE=0 FM_FAKE_SEND_FAIL=1 "$SEND" fm-domain "hello" 2>"$err"; rc=$?
+  expect_code 0 "$rc" "an undeliverable doorbell never fails the durable send"
+  assert_contains "$(cat "$err")" "fm-spawn.sh domain --secondmate" \
+    "an unreachable secondmate's warning should name the exact start command"
+  pass "fm-send: an unreachable secondmate target's warning names the start command"
+}
+
 test_secondmate_target_is_marked
 test_exact_secondmate_task_id_is_marked
 test_crewmate_target_is_not_marked
@@ -276,3 +292,4 @@ test_key_path_is_not_marked
 test_marker_is_label_plus_invisible_separator
 test_marker_transformation_is_idempotent
 test_marked_send_preserves_trailing_newlines
+test_unreachable_secondmate_names_start_command
