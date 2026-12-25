@@ -31,6 +31,8 @@
 #      once delivered, and its delivery-unknown decision still closes on resolve
 #  17. The per-poll scan spends no process, lock, or write on a settled record,
 #      and still retries a resolved record's owed escalation close
+#  18. An unchanged escalated record costs the scan no status read or write,
+#      and a parent report, wrong-home line, or delivery sidecar still reaches it
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -1150,6 +1152,75 @@ test_tick_spawns_nothing_for_settled_records() {
   ) || exit 1
 }
 
+# An escalated record is rescanned on every poll until it is answered, so an
+# unchanged one must cost no status scan and no write, while every change the
+# full path reacts to - a parent report, a wrong-home sighting, a leftover
+# delivery sidecar - still reaches it on the next poll.
+test_tick_rescans_escalated_records_only_on_change() {
+  (
+    local home state answered stranded sidecar rec scan_log scans before marker
+    home=$(setup_parent escalated-scan)
+    state="$home/state"
+    scan_log="$home/status-scans.log"
+    # This fixture clock is intentionally scoped to the isolated subshell.
+    # shellcheck disable=SC2030,SC2031
+    export FM_PENDING_REPLY_NOW=13000
+    mkdir -p "$home/hibit/state"
+    fm_write_secondmate_meta "$state/hibit.meta" "$home/hibit" "sess:fm-hibit"
+    printf 'working: unrelated progress\n' > "$state/hibit.status"
+    printf 'working: child progress\n' > "$home/hibit/state/child.status"
+    # The mate's own same-basename log is the one file the restatement copy reads.
+    printf 'working: mate progress\n' > "$home/hibit/state/hibit.status"
+    for rec in answered stranded sidecar; do
+      printf -v "$rec" '%s' "$(fm_pending_reply_create "$home" "$state" hibit "$rec request")"
+    done
+    for rec in "$answered" "$stranded" "$sidecar"; do
+      fm_pending_reply_mark_delivered "$state" "$rec"
+      fm_pending_reply_set "$(fm_pending_reply_path "$state" "$rec")" phase escalated \
+        || fail "escalated fixture should transition"
+    done
+    # shellcheck disable=SC2329
+    fm_pending_reply_find_resolve_line() {
+      local status_file=$1 corr=$2 line
+      printf '%s\t%s\n' "$status_file" "$corr" >> "$scan_log"
+      [ -f "$status_file" ] || return 0
+      while IFS= read -r line || [ -n "$line" ]; do
+        fm_pending_reply_line_resolves "$line" "$corr" || continue
+        printf '%s' "$line"
+        return 0
+      done < "$status_file"
+      return 0
+    }
+
+    : > "$scan_log"
+    fm_pending_reply_tick "$state"
+    scans=$(wc -l < "$scan_log" | tr -d ' ')
+    [ "$scans" -ge 3 ] || fail "first poll should scan every escalated record, got $scans"
+    before=$(cat "$state"/pending-replies/*)
+    : > "$scan_log"
+    fm_pending_reply_tick "$state"
+    fm_pending_reply_tick "$state"
+    [ ! -s "$scan_log" ] || fail "unchanged escalated records were rescanned: $(cat "$scan_log")"
+    [ "$before" = "$(cat "$state"/pending-replies/*)" ] \
+      || fail "an unchanged poll rewrote an escalated record"
+
+    marker=$(fm_pending_reply_delivery_confirmation_path "$state" "$sidecar")
+    printf 'confirmed=12990\n' > "$marker"
+    printf 'done [corr=%s]: late parent report\n' "$answered" >> "$state/hibit.status"
+    printf 'done [corr=%s]: wrong home\n' "$stranded" >> "$home/hibit/state/child.status"
+    fm_pending_reply_tick "$state"
+    [ "$(fm_pending_reply_get "$(fm_pending_reply_path "$state" "$answered")" phase)" = resolved ] \
+      || fail "a parent report after an unchanged poll did not resolve its escalated record"
+    rec=$(fm_pending_reply_path "$state" "$stranded")
+    [ "$(fm_pending_reply_get "$rec" phase)" = escalated ] \
+      || fail "a wrong-home sighting must not resolve its record"
+    [ "$(fm_pending_reply_get "$rec" wrong_home_hits)" = 1 ] \
+      || fail "a wrong-home line after an unchanged poll was not sighted"
+    [ ! -e "$marker" ] || fail "a leftover delivery sidecar was not cleared"
+    pass "escalated records are rescanned only when something they read changed"
+  ) || exit 1
+}
+
 test_correlations_reuse_only_for_matching_open_task() {
   local dir fb log home state got corr1 corr2 corr3 rec
   dir="$TMP_ROOT/corr-reuse"; mkdir -p "$dir"
@@ -1664,6 +1735,7 @@ test_unknown_backend_state_uses_capture_fallback
 test_kimi_capture_fallback_uses_recorded_harness
 test_tick_skips_terminal_and_reuses_target_observation
 test_tick_spawns_nothing_for_settled_records
+test_tick_rescans_escalated_records_only_on_change
 test_correlations_reuse_only_for_matching_open_task
 test_tick_end_to_end_missed_then_escalate
 test_failed_send_discards_undelivered_expectation
