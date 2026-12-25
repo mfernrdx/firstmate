@@ -631,6 +631,45 @@ SH
 # prose, no held backlog item or open status exists, and the authoritative
 # Bearings view correctly omits it. Completion must now refuse before teardown can
 # erase the source.
+# A captain's own words often carry parentheses, which the backlog line format
+# reserves. The hold must land on the first attempt with the wording intact.
+test_hold_reason_keeps_wording_when_it_has_parentheses() {
+  local home id out
+  home=$(make_home paren-reason)
+  id=sample-plan-choice
+  cat > "$home/data/backlog.md" <<EOF
+## In flight
+
+## Queued
+- [ ] $id - Pick a sample plan (since 2026-07-14)
+
+## Done
+EOF
+  out=$(run_captain "$home" hold "$id" --reason 'Pick the plan: north (99 a month) or south (27 a month)' 2>&1) \
+    || fail "a reason with parentheses was refused: $out"
+  grep -F 'north [99 a month] or south [27 a month]' "$home/data/backlog.md" >/dev/null \
+    || fail "the held reason lost the captain's wording"
+  assert_contains "$out" "square brackets" "the rewrite was not reported"
+  pass "a hold reason with parentheses is held with its wording as square brackets"
+}
+
+# The commonest real misuse of the completion gate omits the origin id. The
+# refusal must name the missing argument in one line rather than print the
+# whole help, which a truncated read hides.
+test_complete_without_origin_names_the_missing_argument() {
+  local home rc out
+  home=$(make_home complete-no-origin)
+  set +e
+  out=$(FM_TASK_ID=sample-scout run_captain "$home" complete --none 2>&1)
+  rc=$?
+  set -e
+  expect_code 2 "$rc" "complete --none without an origin must be a usage refusal"
+  assert_equals 1 "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" "the refusal must be a single line"
+  assert_contains "$out" "complete <origin-id>" "the refusal must show the argument order"
+  assert_contains "$out" "sample-scout" "the refusal must name the worker's own task id"
+  pass "complete without an origin id refuses in one line naming the missing argument"
+}
+
 test_uninventoried_report_decision_refuses_completion() {
   local home id json rc
   home=$(make_home omitted-decision)
@@ -3901,3 +3940,5 @@ test_complete_accepts_a_migrated_inventory_on_beads
 test_verify_names_the_unresolvable_legacy_id_once
 test_verify_resolves_a_pre_collapse_key_through_its_derived_marker
 test_captain_hold_mutations_address_the_beads_backend
+test_hold_reason_keeps_wording_when_it_has_parentheses
+test_complete_without_origin_names_the_missing_argument

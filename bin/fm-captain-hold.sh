@@ -835,7 +835,15 @@ command_hold() {
   done
   validate_slug task-id "$id"
   validate_one_line reason "$reason"
-  case "$reason" in *'('*|*')'*) fail "reason must not contain parentheses (tasks-axi hold contract)" ;; esac
+  # The backlog line format reserves parentheses for its own fields, so a reason
+  # keeps its wording and carries them as square brackets instead.
+  case "$reason" in
+    *'('*|*')'*)
+      reason=${reason//'('/'['}
+      reason=${reason//')'/']'}
+      printf 'note: parentheses in the reason are stored as square brackets\n' >&2
+      ;;
+  esac
   if [ -n "$origin" ]; then
     validate_slug origin-id "$origin"
   fi
@@ -1627,6 +1635,13 @@ reconcile_note() {
 command_complete() {
   local origin=${1:-} meta previous='' supplied='' keys='' entry key status_file open raw_open has_meta=0 transfer_rc resolved
   local resolved_how attested_by_prefix=''
+  case "$origin" in
+    ''|-*)
+      printf 'fm-captain-hold: complete needs the origin task id before %s: fm-captain-hold.sh complete <origin-id> (--none | <task-id>...)%s\n' \
+        "${origin:---none}" "${FM_TASK_ID:+ - this task is $FM_TASK_ID}" >&2
+      exit 2
+      ;;
+  esac
   [ "$#" -ge 2 ] || { usage >&2; exit 2; }
   validate_slug origin-id "$origin"
   shift
