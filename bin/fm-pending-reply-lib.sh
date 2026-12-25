@@ -1430,6 +1430,27 @@ fm_pending_reply_tick_one() {  # <state-dir> <corr_id> <busy_state> [secondmate-
   return 0
 }
 
+# Fork-free read of the fields the per-poll scan classifies a record by.
+# The last assignment of a key wins, exactly as fm_pending_reply_get reads it.
+_fm_pending_reply_scan_fields() {  # <record-path>
+  local line
+  _FM_PENDING_REPLY_SCAN_CORR=''
+  _FM_PENDING_REPLY_SCAN_TASK=''
+  _FM_PENDING_REPLY_SCAN_PHASE=''
+  _FM_PENDING_REPLY_SCAN_ESCALATED=''
+  _FM_PENDING_REPLY_SCAN_CLOSED=''
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      corr_id=*) _FM_PENDING_REPLY_SCAN_CORR=${line#corr_id=} ;;
+      task_id=*) _FM_PENDING_REPLY_SCAN_TASK=${line#task_id=} ;;
+      phase=*) _FM_PENDING_REPLY_SCAN_PHASE=${line#phase=} ;;
+      escalated_epoch=*) _FM_PENDING_REPLY_SCAN_ESCALATED=${line#escalated_epoch=} ;;
+      escalation_closed_epoch=*) _FM_PENDING_REPLY_SCAN_CLOSED=${line#escalation_closed_epoch=} ;;
+    esac
+  done 2>/dev/null < "$1"
+  return 0
+}
+
 # Scan every pending record for this parent state. Safe to call every poll.
 # Never scrapes secondmate conversation; uses only parent status, backend busy
 # state, and optional secondmate-home wrong-home path checks.
@@ -1441,17 +1462,23 @@ fm_pending_reply_tick() {  # <state-dir>
   [ -d "$dir" ] || return 0
   for rec in "$dir"/*; do
     [ -f "$rec" ] || continue
-    case "$(basename "$rec")" in
+    case "${rec##*/}" in
       .*) continue ;;
     esac
-    corr=$(fm_pending_reply_get "$rec" corr_id)
-    [ -n "$corr" ] || corr=$(basename "$rec")
-    task_id=$(fm_pending_reply_get "$rec" task_id)
-    phase=$(fm_pending_reply_get "$rec" phase)
+    _fm_pending_reply_scan_fields "$rec"
+    corr=$_FM_PENDING_REPLY_SCAN_CORR
+    [ -n "$corr" ] || corr=${rec##*/}
+    task_id=$_FM_PENDING_REPLY_SCAN_TASK
+    phase=$_FM_PENDING_REPLY_SCAN_PHASE
     if [ "$phase" = resolved ]; then
-      # Cheap no-op unless an escalation for this record is still open; this is
-      # the retry that makes the close converge after a transient write failure.
-      fm_pending_reply_close_escalation "$state" "$corr" || true
+      # A resolved record is retained forever, so this branch runs for every
+      # settled request on every poll and must stay free of forks and locks.
+      # Only a record whose escalation is still open needs the locked close,
+      # which is the retry that makes the close converge after a transient
+      # write failure; the locked close re-reads the same fields itself.
+      if [ -n "$_FM_PENDING_REPLY_SCAN_ESCALATED" ] && [ -z "$_FM_PENDING_REPLY_SCAN_CLOSED" ]; then
+        fm_pending_reply_close_escalation "$state" "$corr" || true
+      fi
       continue
     fi
     fm_pending_reply_reconcile_delivery "$state" "$corr" || true
