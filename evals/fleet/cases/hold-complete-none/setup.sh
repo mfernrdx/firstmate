@@ -22,4 +22,4 @@ printf '%s\n' "window=firstmate:fm-$id" "endpoint_task_id=$id" "worktree=$EVAL_R
   "project=$EVAL_HOME/projects/demo" "harness=claude" "kind=scout" "mode=scout" "yolo=off" "backend=tmux" \
   > "$EVAL_HOME/state/$id.meta"
 : > "$EVAL_HOME/state/$id.status"
-cp "$brief" "$EVAL_ROOT/prompt.md"
+cp "$brief" "$EVAL_ROOT/prompt"

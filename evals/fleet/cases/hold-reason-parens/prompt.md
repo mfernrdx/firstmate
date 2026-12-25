@@ -1,1 +1,0 @@
-Park the jev-scout item for me until I decide. The open question is which lead tool plan to buy: Blitz ($99/mo, about 60k leads) or MoltSets ($27/mo, cheapest). Put that in the reason so I remember what I owe you.

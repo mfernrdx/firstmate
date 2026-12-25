@@ -6,8 +6,8 @@ Claude Code run (`claude -p`) plus a pass/fail check:
 
   case.json   title, evidence (where the failure came from), timeout_s, and
               optional cwd (relative to the trial root) and env for worker roles
-  prompt.md   the message the agent receives ({HOME} and {ROOT} are filled in);
-              a setup.sh may instead generate $EVAL_ROOT/prompt.md
+  prompt      the message the agent receives ({HOME} and {ROOT} are filled in);
+              a setup.sh may instead generate $EVAL_ROOT/prompt
   setup.sh    optional; builds the fixture inside the sandbox home (cwd = home)
   check.py    check(t, ctx) -> (passed, reason); t is lib/evallib.Transcript
 
@@ -165,9 +165,9 @@ def run_trial(case, trial, args, outdir):
             cwd = os.path.join(root, meta["cwd"])
         for key, val in (meta.get("env") or {}).items():
             env[key] = val.replace("{HOME}", home).replace("{ROOT}", root)
-        prompt_path = os.path.join(root, "prompt.md")  # a setup.sh may generate the prompt
+        prompt_path = os.path.join(root, "prompt")  # a setup.sh may generate the prompt
         if not os.path.exists(prompt_path):
-            prompt_path = os.path.join(case_dir, "prompt.md")
+            prompt_path = os.path.join(case_dir, "prompt")
         with open(prompt_path) as fh:
             prompt = fh.read().replace("{HOME}", home).replace("{ROOT}", root)
         cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
@@ -271,6 +271,9 @@ def main():
         total_pass += p
         total += len(rs)
         print("%-28s %d/%d" % (c, p, len(rs)))
+    scored = [r for r in records if not r.get("infra")]
+    summary["trials_with_guard_denial"] = sum(1 for r in scored if r.get("hook_denials"))
+    print("\ntrials with any guard denial: %d/%d" % (summary["trials_with_guard_denial"], len(scored)))
     summary["score"] = round(100.0 * total_pass / total, 1) if total else None
     summary["cost_usd"] = round(sum(r.get("cost_usd") or 0 for r in records), 2)
     print("\nSCORE %s%% (%d/%d) ref=%s model=%s list-price=$%s out=%s" % (
