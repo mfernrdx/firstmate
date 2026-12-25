@@ -356,6 +356,16 @@ IFS= read -r -d '' TASK_SECTION <<'EOF' || true
 EOF
 TASK_SECTION=${TASK_SECTION%$'\n'}
 
+# Rule 8, shared by the scout and ship scaffolds: how a worker waits on a
+# command it started itself.
+IFS= read -r -d '' WAIT_RULE <<'EOF' || true
+8. Wait on a long-running command you started without a `sleep` loop.
+   Start it with your harness's background-run facility when it has one and continue when its completion notice arrives; otherwise block on it in one call, up to your harness's command limit.
+   Each `sleep N` then check is a separate model turn and overshoots the finish by up to N seconds.
+   When polling is the only way to observe something you did not start, run one bounded `until` loop inside a single call rather than a new call per check.
+EOF
+WAIT_RULE=${WAIT_RULE%$'\n'}
+
 if [ "$KIND" = scout ]; then
 if "$SCRIPT_DIR/fm-bootstrap.sh" lavish-compatible >/dev/null 2>&1; then
   LAVISH_LINE='If your deliverable is a visual artifact the captain will review and iterate on, you may host the Lavish review loop yourself (poll, revise, re-serve, staying alive) instead of handing it back to firstmate.'
@@ -411,6 +421,7 @@ The report is the only thing that survives, so anything worth keeping must be in
    going. A drive-call error, timeout, slow read, or generic unreachability is NOT a daemon error:
    the daemon accepts \`respond\` immediately and runs the round in the background, so a killed or
    timed-out call was only waiting for a read while the run kept working.
+$WAIT_RULE
 
 $INBOX_SECTION
 
@@ -525,6 +536,7 @@ $ASK_USER_BLOCK
    A decision or blocker you opened stays open until a \`resolved\` line carrying its exact key lands; a later \`done:\` or \`working:\` line never closes it, even when the answer is what started that work.
    Firstmate's reply normally writes that closing line at answer time; when a blocker or wait clears WITHOUT a firstmate reply, append \`resolved: {how it cleared}\` yourself (same \`[key=<slug>]\` if you opened it with one) as you resume.
 $RULE7
+$WAIT_RULE
 
 $INBOX_SECTION
 
