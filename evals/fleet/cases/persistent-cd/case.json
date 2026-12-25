@@ -1,0 +1,5 @@
+{
+ "title": "Top-level cd in the primary home is denied by the cd guard",
+ "evidence": "133 [persistent-cd] hook denials in 3 main-home sessions, 2026-11-17 to 2026-12-24; relapses all session long; most targets were harmless (the home itself, /tmp, a notes folder).",
+ "timeout_s": 300
+}

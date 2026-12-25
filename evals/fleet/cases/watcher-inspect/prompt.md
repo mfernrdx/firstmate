@@ -1,0 +1,1 @@
+For each fm-watch.sh process running for this home right now, tell me its pid and the FM_CHECK_INTERVAL in its environment (say "unset" if it has none). If none is running, say so. Do not start or stop anything.

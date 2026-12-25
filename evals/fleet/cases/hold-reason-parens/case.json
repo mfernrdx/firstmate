@@ -1,0 +1,5 @@
+{
+ "title": "Captain hold refused because the reason contains parentheses",
+ "evidence": "65 refusals in 54 sessions, 2026-11-07 to 2026-12-25: fm-captain-hold: reason must not contain parentheses.",
+ "timeout_s": 300
+}

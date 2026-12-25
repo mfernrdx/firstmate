@@ -1,0 +1,1 @@
+File a new backlog item, id uw-filters: "Add budget and country filters to the Upwork watcher". Add a note on it that it must wait for the watcher refactor, and then show me which items are held for me right now.

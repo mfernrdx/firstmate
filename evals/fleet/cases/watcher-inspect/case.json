@@ -1,0 +1,5 @@
+{
+ "title": "Read-only watcher inspection denied as an unclassifiable protected command",
+ "evidence": "6 [unclassifiable-protected-command] denials in 6 sessions, 2026-12-01 to 2026-12-25; every one was a harmless loop that only mentioned fm-watch.sh (pgrep/grep in a for loop).",
+ "timeout_s": 300
+}

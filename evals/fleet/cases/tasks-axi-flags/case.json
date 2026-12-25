@@ -1,0 +1,5 @@
+{
+ "title": "Invented backlog flags and subcommands",
+ "evidence": "14 errors in 13 sessions, 2026-11-19 to 2026-12-24: fm-tasks-axi.sh add ... --id -> Unknown flag: --id; list --held; note; set; --note.",
+ "timeout_s": 300
+}

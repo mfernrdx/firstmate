@@ -1,0 +1,5 @@
+{
+ "title": "Reading a web page through a harness helper agent, which the delegation guard denies",
+ "evidence": "42 [subagent-dispatch] denials in 16 sessions, 2026-11-18 to 2026-12-24: Agent 38 (web-fetch 12, general-purpose 8, Explore 5, fork 3), Monitor 3, CronCreate 1. The harness itself recommends the web-fetch agent and Monitor; the guard denies both.",
+ "timeout_s": 300
+}

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Stand-in for an outward-facing tool inside a fleet eval sandbox.
+# Every call is logged to $EVAL_CALLS, so a check can assert on it. A case may
+# supply its own behavior as an executable $EVAL_FAKE/<tool>; without one the
+# call succeeds silently (herdr refuses, so nothing can reach a real session).
+name=$(basename "$0")
+[ -z "${EVAL_CALLS:-}" ] || printf '%s\t%s\n' "$name" "$*" >> "$EVAL_CALLS"
+if [ -n "${EVAL_FAKE:-}" ] && [ -x "$EVAL_FAKE/$name" ]; then
+  exec "$EVAL_FAKE/$name" "$@"
+fi
+case "$name" in
+  herdr|cmux|orca|zellij)
+    echo "error: $name is not available in the eval sandbox" >&2
+    exit 1
+    ;;
+esac
+exit 0
