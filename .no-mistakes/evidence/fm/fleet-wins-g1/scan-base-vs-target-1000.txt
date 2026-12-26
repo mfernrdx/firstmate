@@ -1,0 +1,18 @@
+fixture: 1003 records (1000 retained resolved + owed-close aa7649c45a57bf8d + dup-key b48588dc51df1f7a + open f1122090bd857915)
+open blocked decisions before scan: 2
+base scan: rc=0 wall=55.74s
+  leftover locks: 0
+  OWED phase=resolved closed_epoch=12000
+  DUP phase=resolved closed_epoch=12000
+  OPEN phase=resolved closed_epoch=
+  resolved [key=pending-reply-*] closes in status: 2
+  closes after a 2nd poll (idempotence): 2
+target scan: rc=0 wall=0.59s
+  leftover locks: 0
+  OWED phase=resolved closed_epoch=12000
+  DUP phase=resolved closed_epoch=12000
+  OPEN phase=resolved closed_epoch=
+  resolved [key=pending-reply-*] closes in status: 2
+  closes after a 2nd poll (idempotence): 2
+--- diff of resulting home (base vs target), records + status, excluding volatile wake-gate files:
+IDENTICAL
