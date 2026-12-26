@@ -1,0 +1,8 @@
+watcher alive after 4s of unchanged polls: yes
+beat file present: yes
+records after unchanged polls: escalated escalated escalated escalated escalated escalated 
+after parent report: ce25eec58b5b0fb1 phase=resolved
+after wrong-home line: 1a33047c786261ce phase=escalated wrong_home_hits=1
+untouched: a88df5127a3b518a phase=escalated
+watcher stdout: 
+watcher stderr tail: 

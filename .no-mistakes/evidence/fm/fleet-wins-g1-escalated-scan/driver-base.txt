@@ -1,0 +1,10 @@
+first poll (full scan of 30 escalated): 7206 ms
+unchanged polls: 5 polls in 24017 ms => 4803 ms/poll
+records byte-identical after unchanged polls: yes
+record mtimes unchanged: yes
+after change poll: answered phase=resolved
+after change poll: stranded phase=escalated wrong_home_hits=1
+after change poll: sidecar marker present=no
+after change poll: untouched phase=escalated
+after mate same-basename restatement: restated phase=resolved wrong_home_hits=1
+after second parent report: r2 phase=resolved
