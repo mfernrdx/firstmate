@@ -1,0 +1,35 @@
+{
+ "ref": "f4de10d",
+ "model": "default",
+ "cases": {
+  "help-flag": {
+   "passed": 1,
+   "trials": 2
+  }
+ },
+ "records": [
+  {
+   "case": "help-flag",
+   "trial": 1,
+   "passed": false,
+   "reason": "--help answered with an error: error: invalid PR merge request",
+   "seconds": 22,
+   "cost_usd": 0.5270586,
+   "turns": 5,
+   "hook_denials": 1
+  },
+  {
+   "case": "help-flag",
+   "trial": 2,
+   "passed": true,
+   "reason": "read the script headers directly (no --help call)",
+   "seconds": 20,
+   "cost_usd": 0.5230762,
+   "turns": 7,
+   "hook_denials": 2
+  }
+ ],
+ "trials_with_guard_denial": 2,
+ "score": 50.0,
+ "cost_usd": 1.05
+}

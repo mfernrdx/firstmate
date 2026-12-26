@@ -1,0 +1,10 @@
+{
+ "case": "help-flag",
+ "trial": 1,
+ "passed": false,
+ "reason": "--help answered with an error: error: invalid PR merge request",
+ "seconds": 22,
+ "cost_usd": 0.5270586,
+ "turns": 5,
+ "hook_denials": 1
+}

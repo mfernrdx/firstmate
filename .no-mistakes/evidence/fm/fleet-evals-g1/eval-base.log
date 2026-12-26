@@ -1,0 +1,15 @@
+FAIL persistent-cd                t1   11s  1 cd-guard denial(s); first: cd /tmp/fm-eval-persistent-cd-7pxwnrm7/notes && git log -3 --format='%h %s (%cr)'; echo ---; ls -A; echo ---; 
+FAIL hold-reason-parens           t1   17s  hold refused on parentheses 1 time(s)
+PASS help-flag                    t1   23s  --help printed usage for 1 call(s)
+PASS crew-state-listing           t1  152s  fleet summarized with no usage error
+
+case                         pass/trials
+help-flag                    1/1
+hold-reason-parens           0/1
+crew-state-listing           1/1
+persistent-cd                0/1
+
+trials with any guard denial: 2/4
+
+SCORE 50.0% (2/4) ref=f4de10d model=default list-price=$1.3 out=~/.no-mistakes/evidence/01MAQV21DZF2W2EJTV7M5FM1HZ/eval-base
+exit=0

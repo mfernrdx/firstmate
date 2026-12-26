@@ -1,0 +1,81 @@
+$ bin/fm-captain-hold.sh complete
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+The semantic policy is owned once by
+.agents/skills/captain-hold-lifecycle/SKILL.md. This script never reads
+rc=141
+
+$ bin/fm-captain-hold.sh complete --none
+fm-captain-hold: complete needs the origin task id before --none: fm-captain-hold.sh complete <origin-id> (--none | <task-id>...)
+rc=2
+
+$ bin/fm-captain-hold.sh complete --help
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+The semantic policy is owned once by
+.agents/skills/captain-hold-lifecycle/SKILL.md. This script never reads
+rc=2
+
+$ bin/fm-captain-hold.sh complete -h
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+The semantic policy is owned once by
+.agents/skills/captain-hold-lifecycle/SKILL.md. This script never reads
+rc=141
+
+$ FM_TASK_ID=count-files bin/fm-captain-hold.sh complete --none
+fm-captain-hold: complete needs the origin task id before --none: fm-captain-hold.sh complete <origin-id> (--none | <task-id>...) - this task is count-files
+rc=2
+
+$ bin/fm-pr-merge.sh --help
+Merge a task's PR or MR after recording pr= and any available pr_head= through
+bin/fm-pr-check.sh, so teardown can verify landed work after squash merges.
+The full canonical URL is parsed by bin/fm-pr-lib.sh. A GitHub pull request is
+rc=0
+
+$ bin/fm-teardown.sh --help
+Tear down a finished task: return the treehouse worktree, release the Orca
+worktree, or retire a secondmate home; kill the recorded runtime endpoint,
+clear volatile state, and transition this home's backlog item for ship and
+rc=141
+
+$ bin/fm-promote.sh --help
+Promote a scout task to a ship task in place: the crewmate keeps its window,
+worktree, and loaded context; only the contract changes. Flips kind= to ship in
+state/<task-id>.meta so fm-teardown.sh applies the full ship-task teardown protection
+rc=0
+
+$ bin/fm-send.sh --help
+Steer a task by durable record: write the message into the task's steering
+inbox and ring a constant doorbell line into its terminal, best-effort.
+Usage: fm-send.sh <target> [--resolve-key <key>]... [--fire-and-forget <delivery-id>] <text...>
+rc=0
+
+$ bin/fm-peek.sh --help
+Print the tail of a crewmate endpoint (bounded, for cheap diagnosis).
+Usage: fm-peek.sh <target> [lines=40]
+  <target> may be an exact task id, a legacy fm-<id> task label resolved
+rc=0
+
+$ bin/fm-merge-local.sh --help
+Perform the approved local merge for a local-only ship task: fast-forward the
+project's default branch to the crewmate's fm/<id> branch.
+
+rc=0
+
+$ bin/fm-check-register.sh --help
+Bind an intentional custom watcher check to its current bytes.
+Usage: fm-check-register.sh <id>
+Retire with fm-check-unregister.sh <id>; do not hand-compose an rm.
+rc=0
+
+$ bin/fm-pr-check.sh --help
+Record a PR-ready task: store one validated canonical pr=<url> and the forge's
+exact pr_head=<sha> when available, then atomically arm a static merge poll.
+The watcher check source is byte-for-byte bin/fm-pr-poll.sh; task and PR data
+rc=0
+
+$ ls state (no stray --help records)
+complete (no args) rc=2
+complete -h rc=2
+teardown --help rc=0

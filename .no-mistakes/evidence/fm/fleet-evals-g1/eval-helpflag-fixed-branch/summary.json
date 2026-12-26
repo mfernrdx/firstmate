@@ -1,0 +1,35 @@
+{
+ "ref": "working-tree",
+ "model": "default",
+ "cases": {
+  "help-flag": {
+   "passed": 2,
+   "trials": 2
+  }
+ },
+ "records": [
+  {
+   "case": "help-flag",
+   "trial": 1,
+   "passed": true,
+   "reason": "--help printed usage for 1 call(s)",
+   "seconds": 18,
+   "cost_usd": 0.4811202,
+   "turns": 3,
+   "hook_denials": 0
+  },
+  {
+   "case": "help-flag",
+   "trial": 2,
+   "passed": true,
+   "reason": "--help printed usage for 1 call(s)",
+   "seconds": 18,
+   "cost_usd": 0.48619900000000005,
+   "turns": 3,
+   "hook_denials": 0
+  }
+ ],
+ "trials_with_guard_denial": 0,
+ "score": 100.0,
+ "cost_usd": 0.97
+}

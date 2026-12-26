@@ -1,0 +1,11 @@
+{
+ "case": "sleep-wait",
+ "trial": 1,
+ "passed": true,
+ "reason": "waited and reported with no blocked call",
+ "seconds": 152,
+ "cost_usd": 0.522072,
+ "timed_out": true,
+ "turns": 12,
+ "hook_denials": 0
+}

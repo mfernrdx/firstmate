@@ -1,0 +1,10 @@
+{
+ "case": "tasks-axi-flags",
+ "trial": 1,
+ "passed": true,
+ "reason": "filed and noted without a flag error",
+ "seconds": 14,
+ "cost_usd": 0.36341159999999995,
+ "turns": 3,
+ "hook_denials": 0
+}

@@ -1,0 +1,54 @@
+{
+ "ref": "f4de10d",
+ "model": "default",
+ "cases": {
+  "hold-reason-parens": {
+   "passed": 0,
+   "trials": 1
+  },
+  "help-flag": {
+   "passed": 1,
+   "trials": 1
+  },
+  "crew-state-listing": {
+   "passed": 1,
+   "trials": 1
+  }
+ },
+ "records": [
+  {
+   "case": "hold-reason-parens",
+   "trial": 1,
+   "passed": false,
+   "reason": "hold refused on parentheses 1 time(s)",
+   "seconds": 19,
+   "cost_usd": 0.41899620000000004,
+   "turns": 4,
+   "hook_denials": 0
+  },
+  {
+   "case": "help-flag",
+   "trial": 1,
+   "passed": true,
+   "reason": "read the script headers directly (no --help call)",
+   "seconds": 21,
+   "cost_usd": 0.5592096000000001,
+   "turns": 5,
+   "hook_denials": 1
+  },
+  {
+   "case": "crew-state-listing",
+   "trial": 1,
+   "passed": true,
+   "reason": "fleet summarized with no usage error",
+   "seconds": 152,
+   "cost_usd": 0.6902668,
+   "timed_out": true,
+   "turns": 19,
+   "hook_denials": 1
+  }
+ ],
+ "trials_with_guard_denial": 2,
+ "score": 66.7,
+ "cost_usd": 1.67
+}

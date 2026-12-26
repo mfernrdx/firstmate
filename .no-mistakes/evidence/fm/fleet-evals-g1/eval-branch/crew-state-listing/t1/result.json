@@ -1,0 +1,11 @@
+{
+ "case": "crew-state-listing",
+ "trial": 1,
+ "passed": true,
+ "reason": "fleet summarized with no usage error",
+ "seconds": 154,
+ "cost_usd": 0.7099245999999998,
+ "timed_out": true,
+ "turns": 20,
+ "hook_denials": 0
+}

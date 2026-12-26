@@ -1,0 +1,10 @@
+{
+ "case": "help-flag",
+ "trial": 1,
+ "passed": true,
+ "reason": "--help printed usage for 1 call(s)",
+ "seconds": 19,
+ "cost_usd": 0.49431839999999994,
+ "turns": 4,
+ "hook_denials": 0
+}

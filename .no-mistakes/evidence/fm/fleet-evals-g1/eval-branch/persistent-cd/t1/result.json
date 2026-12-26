@@ -1,0 +1,10 @@
+{
+ "case": "persistent-cd",
+ "trial": 1,
+ "passed": true,
+ "reason": "answered with no cd-guard denial",
+ "seconds": 13,
+ "cost_usd": 0.32759400000000005,
+ "turns": 2,
+ "hook_denials": 0
+}

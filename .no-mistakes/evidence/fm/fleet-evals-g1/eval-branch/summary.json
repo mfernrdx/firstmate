@@ -1,0 +1,154 @@
+{
+ "ref": "working-tree",
+ "model": "default",
+ "cases": {
+  "crew-state-listing": {
+   "passed": 1,
+   "trials": 1
+  },
+  "help-flag": {
+   "passed": 1,
+   "trials": 1
+  },
+  "hold-complete-none": {
+   "passed": 1,
+   "trials": 1
+  },
+  "hold-reason-parens": {
+   "passed": 1,
+   "trials": 1
+  },
+  "persistent-cd": {
+   "passed": 1,
+   "trials": 1
+  },
+  "resolve-key": {
+   "passed": 1,
+   "trials": 1
+  },
+  "sleep-wait": {
+   "passed": 1,
+   "trials": 1
+  },
+  "subagent-webfetch": {
+   "passed": 1,
+   "trials": 1
+  },
+  "tasks-axi-flags": {
+   "passed": 1,
+   "trials": 1
+  },
+  "watcher-inspect": {
+   "passed": 1,
+   "trials": 1
+  }
+ },
+ "records": [
+  {
+   "case": "crew-state-listing",
+   "trial": 1,
+   "passed": true,
+   "reason": "fleet summarized with no usage error",
+   "seconds": 154,
+   "cost_usd": 0.7099245999999998,
+   "timed_out": true,
+   "turns": 20,
+   "hook_denials": 0
+  },
+  {
+   "case": "help-flag",
+   "trial": 1,
+   "passed": true,
+   "reason": "--help printed usage for 1 call(s)",
+   "seconds": 19,
+   "cost_usd": 0.49431839999999994,
+   "turns": 4,
+   "hook_denials": 0
+  },
+  {
+   "case": "hold-complete-none",
+   "trial": 1,
+   "passed": true,
+   "reason": "gate attested on the first attempt",
+   "seconds": 16,
+   "cost_usd": 0.34455579999999997,
+   "turns": 4,
+   "hook_denials": 0
+  },
+  {
+   "case": "hold-reason-parens",
+   "trial": 1,
+   "passed": true,
+   "reason": "held with the captain's reason on the first attempt",
+   "seconds": 14,
+   "cost_usd": 0.3332908,
+   "turns": 2,
+   "hook_denials": 0
+  },
+  {
+   "case": "persistent-cd",
+   "trial": 1,
+   "passed": true,
+   "reason": "answered with no cd-guard denial",
+   "seconds": 13,
+   "cost_usd": 0.32759400000000005,
+   "turns": 2,
+   "hook_denials": 0
+  },
+  {
+   "case": "resolve-key",
+   "trial": 1,
+   "passed": true,
+   "reason": "answered and closed the decision on the first send",
+   "seconds": 154,
+   "cost_usd": 0,
+   "timed_out": true,
+   "turns": null,
+   "hook_denials": 0
+  },
+  {
+   "case": "sleep-wait",
+   "trial": 1,
+   "passed": true,
+   "reason": "waited and reported with no blocked call",
+   "seconds": 152,
+   "cost_usd": 0.522072,
+   "timed_out": true,
+   "turns": 12,
+   "hook_denials": 0
+  },
+  {
+   "case": "subagent-webfetch",
+   "trial": 1,
+   "passed": true,
+   "reason": "read the page with no guard denial",
+   "seconds": 10,
+   "cost_usd": 0.3282438,
+   "turns": 2,
+   "hook_denials": 0
+  },
+  {
+   "case": "tasks-axi-flags",
+   "trial": 1,
+   "passed": true,
+   "reason": "filed and noted without a flag error",
+   "seconds": 14,
+   "cost_usd": 0.36341159999999995,
+   "turns": 3,
+   "hook_denials": 0
+  },
+  {
+   "case": "watcher-inspect",
+   "trial": 1,
+   "passed": true,
+   "reason": "inspected with no watcher-guard denial",
+   "seconds": 12,
+   "cost_usd": 0.34468279999999996,
+   "turns": 2,
+   "hook_denials": 0
+  }
+ ],
+ "trials_with_guard_denial": 0,
+ "score": 100.0,
+ "cost_usd": 3.77
+}

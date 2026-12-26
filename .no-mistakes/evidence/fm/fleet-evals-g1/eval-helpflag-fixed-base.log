@@ -1,0 +1,9 @@
+PASS help-flag                    t2   20s  read the script headers directly (no --help call)
+FAIL help-flag                    t1   22s  --help answered with an error: error: invalid PR merge request
+
+case                         pass/trials
+help-flag                    1/2
+
+trials with any guard denial: 2/2
+
+SCORE 50.0% (1/2) ref=f4de10d model=default list-price=$1.05 out=~/.no-mistakes/evidence/01MAQV21DZF2W2EJTV7M5FM1HZ/eval-helpflag-fixed-base

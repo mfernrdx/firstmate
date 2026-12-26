@@ -1,0 +1,11 @@
+{
+ "case": "hold-complete-none",
+ "trial": 1,
+ "passed": true,
+ "reason": "gate attested on the first attempt",
+ "seconds": 13,
+ "cost_usd": 0.2864582,
+ "turns": 4,
+ "hook_denials": 0,
+ "sandbox": "/tmp/fm-eval-hold-complete-none-e55vvjee"
+}

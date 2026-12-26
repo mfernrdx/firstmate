@@ -1,0 +1,2 @@
+live transcript eval-base-f4de10d -> (False, '--help answered with an error: error: invalid PR merge request')
+live transcript eval-branch -> (True, '--help printed usage for 1 call(s)')

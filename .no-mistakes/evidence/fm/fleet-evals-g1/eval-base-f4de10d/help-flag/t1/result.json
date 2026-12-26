@@ -1,0 +1,10 @@
+{
+ "case": "help-flag",
+ "trial": 1,
+ "passed": true,
+ "reason": "read the script headers directly (no --help call)",
+ "seconds": 21,
+ "cost_usd": 0.5592096000000001,
+ "turns": 5,
+ "hook_denials": 1
+}

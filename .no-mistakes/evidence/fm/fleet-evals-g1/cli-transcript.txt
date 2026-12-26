@@ -1,0 +1,1138 @@
+$ [BASE] bin/fm-pr-merge.sh --help | head -3
+error: invalid PR merge request
+[exit=2]
+
+$ [BASE] bin/fm-teardown.sh --help | head -3
+error: no-mistakes gate agent must not drive the fleet (NO_MISTAKES_GATE set)
+[exit=3]
+
+$ [BASE] bin/fm-promote.sh --help | head -3
+error: promotion requires --mode <no-mistakes|no-mistakes-slim|direct-PR|local-only>; decide it now from the scout's findings and the project's registered posture in data/projects.md
+[exit=1]
+
+$ [BASE] bin/fm-peek.sh --help | head -3
+error connecting to /tmp/tmux-1000/default (No such file or directory)
+error: no window named --help
+[exit=1]
+
+$ [BASE] bin/fm-send.sh --help | head -3
+error: no-mistakes gate agent must not drive the fleet (NO_MISTAKES_GATE set)
+[exit=3]
+
+$ [BASE] bin/fm-pr-check.sh --help | head -3
+error: invalid PR check request
+[exit=2]
+
+$ [BASE] bin/fm-merge-local.sh --help | head -3
+error: no meta for task --help at /tmp/fmcli-noww/f4de10d/state/--help.meta
+[exit=1]
+
+$ [BASE] bin/fm-check-register.sh --help | head -3
+error: custom check is unavailable
+[exit=1]
+
+$ [BRANCH] bin/fm-pr-merge.sh --help | head -3
+Merge a task's PR or MR after recording pr= and any available pr_head= through
+bin/fm-pr-check.sh, so teardown can verify landed work after squash merges.
+The full canonical URL is parsed by bin/fm-pr-lib.sh. A GitHub pull request is
+[exit=0]
+
+$ [BRANCH] bin/fm-teardown.sh --help | head -3
+Tear down a finished task: return the treehouse worktree, release the Orca
+worktree, or retire a secondmate home; kill the recorded runtime endpoint,
+clear volatile state, and transition this home's backlog item for ship and
+[exit=0]
+
+$ [BRANCH] bin/fm-promote.sh --help | head -3
+Promote a scout task to a ship task in place: the crewmate keeps its window,
+worktree, and loaded context; only the contract changes. Flips kind= to ship in
+state/<task-id>.meta so fm-teardown.sh applies the full ship-task teardown protection
+[exit=0]
+
+$ [BRANCH] bin/fm-peek.sh --help | head -3
+Print the tail of a crewmate endpoint (bounded, for cheap diagnosis).
+Usage: fm-peek.sh <target> [lines=40]
+  <target> may be an exact task id, a legacy fm-<id> task label resolved
+[exit=0]
+
+$ [BRANCH] bin/fm-send.sh --help | head -3
+Steer a task by durable record: write the message into the task's steering
+inbox and ring a constant doorbell line into its terminal, best-effort.
+Usage: fm-send.sh <target> [--resolve-key <key>]... [--fire-and-forget <delivery-id>] <text...>
+[exit=0]
+
+$ [BRANCH] bin/fm-pr-check.sh --help | head -3
+Record a PR-ready task: store one validated canonical pr=<url> and the forge's
+exact pr_head=<sha> when available, then atomically arm a static merge poll.
+The watcher check source is byte-for-byte bin/fm-pr-poll.sh; task and PR data
+[exit=0]
+
+$ [BRANCH] bin/fm-merge-local.sh --help | head -3
+Perform the approved local merge for a local-only ship task: fast-forward the
+project's default branch to the crewmate's fm/<id> branch.
+
+[exit=0]
+
+$ [BRANCH] bin/fm-check-register.sh --help | head -3
+Bind an intentional custom watcher check to its current bytes.
+Usage: fm-check-register.sh <id>
+Retire with fm-check-unregister.sh <id>; do not hand-compose an rm.
+[exit=0]
+
+$ [BASE] timeout 10 bin/fm-teardown.sh --help
+error: teardown refused: task record is not a regular file at /tmp/fmcli-noww/f4de10d/state/--help.meta
+[exit=1]
+
+$ [BASE] timeout 10 bin/fm-send.sh --help
+error: FM_HOME is not set; fm-send refuses to resolve targets without an explicit firstmate home
+[exit=1]
+
+$ [BRANCH] timeout 10 bin/fm-teardown.sh --help
+Tear down a finished task: return the treehouse worktree, release the Orca
+worktree, or retire a secondmate home; kill the recorded runtime endpoint,
+clear volatile state, and transition this home's backlog item for ship and
+scout tasks before reporting success (a secondmate teardown transitions none,
+since secondmates are not backlog items), then refresh/prune the project's
+clone for PR-based ship tasks.
+Removing state/<id>.meta and landing the backlog transition are one step, not
+two: bin/fm-backlog-transition-lib.sh owns that invariant, and both halves run
+under the task's own meta lock before this script reports success. Because the
+completion links (the PR, the report path, a local-main note) live only in the
+record being removed, the intended transition is recorded in
+state/<id>.backlog-close first, so a process killed between the halves leaves
+the next session start enough to finish it; a landed close removes that record.
+A close that fails is fatal and loud, preserves its pending-close record, and
+is retried by the next session start. The transition is skipped on a
+config/backlog-backend=manual home and in a markdown home that keeps no
+data/backlog.md; those cases print the manual follow-up. A configured
+non-markdown adapter remains active without a markdown file; any active
+automatic backend without compatible tasks-axi refuses before cleanup.
+None of this loosens the landed-work gates below: the transition runs only on
+the paths that already proceed to remove the record.
+The close - and only the close - is replaced by `tasks-axi reopen` with the
+deliverable recorded while the backlog item is still an open captain call
+(bin/fm-captain-hold.sh `open` owns that predicate), because the policy holds
+the very work item a question gates and cleanup must never retire the
+captain's own question.
+NOTE: this uses `open`'s silent default and depends only on its unchanged
+0/1/2 exit-code contract. The optional `--identity` output that bin/fm-watch.sh
+asks for prints only on an exit 0 and changes nothing read here.
+The same pending-close record carries that intent as
+`mode=retain`, so an interrupted cleanup replays the retention rather than a
+close. "Cannot tell" refuses before any destructive step, --force does not
+lift the deferral (it authorizes discarding unlanded WORK, never the
+captain's question), and bin/fm-captain-hold.sh answer stays the only act
+that closes the call.
+REFUSES if the worktree holds work that has not LANDED, because cleanup
+hard-resets/removes the worktree and kills its processes. Work has landed when it is
+reachable from any remote-tracking branch (a fork counts as a remote, so
+upstream-contribution PRs pushed to a fork satisfy this in any mode), OR - for a
+normal ship task whose commits are not so reachable - when its PR is merged and
+GitHub reports a PR head that contains the current local work, or its content is
+already present in the up-to-date default branch. This recognizes the common
+squash-merge-then-delete-branch flow, where the branch's own commits live nowhere
+on a remote yet the change is fully in main.
+Squash merges collapse the branch's commits, so per-commit patch ids against main
+no longer match, and a pipeline rebase can leave the local worktree diverged from
+the PR head. A diverged copy is not treated as landed: path-set coverage, git
+cherry, and merge-tree containment each fail to prove content landed without also
+accepting unlanded edits to the same paths. Teardown still accepts a merged PR
+whose head contains the current local work (ancestor or equivalent patch ids),
+or a clean content-in-default tree match. Anything else refuses.
+The PR itself is resolved from the task's recorded pr= when present, or - when
+no pr= was ever recorded (e.g. a yolo-authorized merge on a repo with no PR CI,
+where the usual "checks green" fm-pr-check.sh trigger never fires) - by looking
+up a merged PR whose head branch matches the worktree's branch, fetching its head
+via refs/pull/<n>/head when the branch itself was deleted. So a missing pr= never
+by itself causes a false refusal of landed work.
+A gh lookup error falls back to the content check; if that is also inconclusive,
+teardown refuses rather than risk discarding unlanded work.
+Uncommitted changes are never landed.
+local-only projects additionally accept work merged into the local default
+branch (firstmate performs that merge after configured approval) as a fallback
+for the common case where there is no remote at all.
+Scout tasks (kind=scout in meta) carve out of that check: their worktree is
+declared scratch and the report at data/<task-id>/report.md is the work
+product. Teardown proceeds only once the report exists and the shared
+unresolved-decision completion gate verifies its captain-held inventory.
+Before destructive cleanup, teardown validates task check artifacts as
+ordinary single-link files on the state device. It refuses and preserves
+task state when that proof fails; otherwise it removes the task's check,
+trust record, PR sidecar, and publication record with the rest of the
+volatile state.
+Worktree-slot ownership (teardown-slot-collision): a treehouse pool slot is
+reused across tasks, so a stale, duplicated, or drifted worktree= record can
+name a slot a DIFFERENT live task now holds. Cleanup kills every process under
+that path and hard-resets it before returning it, so releasing a slot that is
+not genuinely this task's destroys another worker's live work. Before the first
+cleanup step, teardown verifies record exclusivity: no OTHER task record in
+this home or any locally registered Firstmate home may name the same live path
+in its worktree= or home=. One live path with two task records is the reuse
+collision itself, whichever record is stale.
+That scan alone cannot prove THIS record is the current owner, because the task
+that took the slot next may leave no record it can reach - its own worker may
+have exited and its record been cleaned up, or it may live in a home this
+machine does not register - which is how a released-then-reassigned slot was
+returned out from under a live worker (observed 2026-09-07). So teardown also
+reads the slot's own owner claim, written by bin/fm-spawn.sh at the moment the
+slot is taken and dropped here once it is genuinely returned; bin/fm-wake-lib.sh
+owns the claim, its location, and its states. A claim naming another task is
+proof of reassignment: the slot is no longer this task's, so teardown warns,
+names the claimant, and then finishes only this task's own cleanup - endpoint,
+status, records, checks, backlog - while every step that would read or touch
+that slot is skipped: no process kill under it, no dirty or landed-work
+inspection of it, no branch or hook removal in it, no Treehouse return, and
+never the other task's claim. Skipping the inspection discards nothing of this
+task's: whatever unlanded work it had in that slot was already destroyed when
+the pool handed the slot on. Refusing instead would strand the record, because
+bin/fm-backend.sh's endpoint validation refuses an empty or missing worktree=
+unconditionally, so there is no line an operator could clear to get past it.
+A claim that cannot be read proves nothing either way and refuses; inspect or
+repair the claim file at the printed path and re-run - never remove it, since
+an absent claim proceeds and would return a slot that may be another task's. An
+absent claim - a slot taken before claims existed, or already returned - keeps
+exactly the record-scan protection it had before, because refusing it would
+strand every task in flight across that change on no evidence at all.
+Why Treehouse's own state cannot answer this for crewmate slots, and why the
+claim file sits on top of it, is owned by bin/fm-wake-lib.sh's slot-owner
+claim comment.
+The recorded endpoint's exact task identity and the record's spawn incarnation
+are validated separately
+before cleanup. Its current working directory is only incidental process
+state: the same worker remains the owner after changing directory, so cwd can
+never veto teardown of that exact recorded endpoint.
+The scan and destructive return hold a project-identity lock in the local root
+Firstmate home's state directory, as resolved by bin/fm-wake-lib.sh's
+fm_firstmate_root_home; a home seeded from another machine is its own local
+root, since a lock on this filesystem cannot be held or observed across that
+boundary. Fresh Treehouse spawns for that project in
+every local Firstmate home hold the same lock from before slot allocation
+through metadata publication, closing the publication
+gap; forced secondmate teardown takes it and runs the same checks for every
+descendant Treehouse slot before touching any child.
+These refusals are not relaxed by --force: --force authorizes discarding THIS
+task's unlanded work, never another task's live work. Nothing of this task's
+own is removed by a refusal; reconcile whichever record is wrong and re-run.
+Orca is not a pool slot and proves its path through
+require_orca_worktree_path_match instead.
+Orca tasks use the same safety checks, then close the recorded terminal and
+remove the recorded worktree through `orca worktree rm`; teardown never guesses
+an Orca target from ambient CLI state.
+A Herdr presentation journal never authorizes cleanup. Teardown still closes
+only the exact task pane from ordinary endpoint metadata and never calls
+`workspace close`. It retires the non-authoritative journal only when a
+read-only token correlation agrees with that endpoint and pane closure is
+confirmed. Otherwise the journal stays quarantined for manual inspection.
+Projected closes share the presentation-order lock, refuse to close the
+captain's active tab, and restore the exact response-derived pre-close tab
+if Herdr's last-pane cleanup focuses an unrelated neighboring workspace.
+Secondmates (kind=secondmate in meta) are retired explicitly. Normal
+teardown refuses while their home has in-flight crewmate meta files; --force
+is the approved discard path that prevalidates child removal targets, locks each
+descendant home's task set before enumeration, and holds those locks through
+child cleanup. Contention refuses the complete forced teardown before child
+mutation. Local and remote retirement serialize their destructive phase with
+that mate's backlog-handoff lock under the registry lock. Pending handoff wake
+state is retired with the home, and local removal failure restores that state
+before preserving the route for retry. Teardown then discards child work, kills
+child runtime endpoints, and removes the retired home. Removing a leased home
+releases its durable treehouse lease so the pool slot is freed,
+never left leased forever. If the treehouse return fails, teardown leaves the
+leased home and state in place instead of hiding a still-held lease.
+Usage: fm-teardown.sh <task-id> [--force] [--legacy-record]
+  --force skips ordinary-task dirty and landed-work checks, skips scout report
+  checks, and discards secondmate child work for kind=secondmate. Only use it
+  when the captain has explicitly said to discard the work.
+  --legacy-record accepts a task record that predates the spawn_gen field:
+  teardown then proceeds only when the recorded endpoint is confirmed dead or
+  agent-less (bin/fm-backend.sh's recovery-grade classifier), and without
+  --force the worktree still passes the ordinary landed-work checks. The
+  accepted legacy incarnation is stamped into the record before its close is
+  recorded and named in the teardown line; the flag never relaxes the
+  unlanded-work refusal, which --force alone can authorize. A legacy- stamp
+  an abandoned attempt left behind never counts as a published incarnation:
+  the record still reads as a legacy record, so the endpoint gate runs again
+  and the retry still needs --legacy-record.
+
+Transient / stale worktree git lock recovery (teardown-lock-race): a crew process
+killed mid-git-operation can leave a .git/worktrees/<wt>/index.lock (or, for a
+non-linked worktree, .git/index.lock) that makes `treehouse return --force` fail
+with Unable to create '...index.lock': File exists. That lock is usually transient
+(the dying process finishes or exits within seconds) and must never be force-deleted
+while a live git process might still own it - the fix is patience, not rm.
+
+On that failure signature only, teardown_treehouse_return:
+  1. Retries up to FM_TREEHOUSE_RETURN_LOCK_RETRIES times (default 3), waiting
+     FM_TREEHOUSE_RETURN_LOCK_RETRY_WAIT_SECS (default 1s; falls back to the older
+     FM_STALE_WORKTREE_LOCK_RETRY_WAIT_SECS name when the new one is unset) between
+     attempts. Retries key off the error text, not whether the lock file still
+     exists after the failed attempt - a lock that self-clears mid-check still
+     deserves a retry of the return.
+  2. Other treehouse return failures still abort immediately and loudly (no retry).
+  3. If every retry still hits the lock signature and the lock remains, it is removed
+     and the return tried once more ONLY when the lock is provably stale per
+     bin/fm-lock-lib.sh's fm_lock_is_provably_stale, passing the worktree dir as the
+     companion directory and FM_STALE_WORKTREE_LOCK_AGE_SECS (default 30s) as the age
+     threshold. That shared proof owns the exact lsof-holder, mtime-age, and fail-safe
+     rules.
+  4. If retries exhaust and the lock is not provably stale, teardown fails as loudly
+     as a normal return failure and notes that the lock persisted across the retry
+     window. A missing `lsof`, or a lock that fails any stale check, is treated as
+     NOT provably stale (fail safe): the lock is left untouched.
+The same proof is used when non-force safety inspection cannot run because the lock
+is present; teardown clears only a provably stale lock, then re-runs the safety
+checks before any destructive return. Teardown output notes every wait, retry, and
+removal so the operator can see what happened.
+
+Pre-teardown cleanup sequence (runs once every landed/discard-work safety
+refusal above has already passed, and BEFORE any worktree return, branch
+delete, or backend kill below - a still-active run or a leaked process may
+own live work in that worktree):
+  Fix 1 - conclude the task's own selected-pipeline run. A ship task's worktree can
+    be torn down while its pipeline run is still PARKED at a gate
+    (awaiting_approval/fix_review/any awaiting_agent field), with no worker
+    left to ever answer it - the run then sits there holding a fleet slot
+    indefinitely (observed 2026-08-03: runs parked 7h39m and parked at a
+    post-CI approval gate after the worker was already cleaned up). A run
+    with an autonomous step still under way (running/fixing/ci) is left
+    alone: the selected pipeline drives those against its own gate-repo clone, not the
+    crew's worktree, so they are not orphaned by removing the worktree.
+    conclude_task_pipeline_run attributes the active-or-most-recent run to
+    THIS task only when its branch AND code identity (bin/fm-nm-run-lib.sh's
+    strict fm_nm_head_matches_worktree rule) both match this worktree, then
+    runs the selected pipeline's `axi abort --run <id>` for that verified run instance.
+    When the run head is absent from this copy's object store - the pipeline
+    committed its fix round in its own repo and the task copy never fetched
+    it - attribution falls to the same lib's shared
+    fm_nm_runs_status_for_worktree ledger rule, whose anchored continuation
+    recognition is the only remaining path, which refuses every row shape
+    it cannot prove, and which authorizes the abort only for an explicitly
+    active (`running`) proved continuation - a terminal newest word is
+    finished history, never an abort authorization (observed 2026-09-03: a
+    run parked at a post-CI gate after fix rounds advanced its head past
+    the submitted head stayed parked forever once the task was cleaned up).
+    A run already terminal
+    (an outcome is set) or not parked at a gate is left untouched. Idempotent:
+    an already-aborted run reads back terminal and is skipped on retry.
+  Fix 2 - reap leaked descendant processes. A backgrounded/disowned process
+    started under the worktree (or its per-task tasktmp) does not receive the
+    SIGHUP/SIGTERM that closing the backend pane sends to its own foreground
+    process group, so it survives reparented to init (observed 2026-08-03:
+    two `go test` binaries, deadlines blown past by ~100x, pinning CPU for
+    hours with no live task meta to attribute them to once teardown had
+    already removed it). reap_task_worktree_processes finds every process
+    whose CURRENT WORKING DIRECTORY is this task's own worktree or tasktmp
+    root via `lsof -a -d cwd` (cheap: bounded by process count, not by
+    walking the worktree's file tree) and sends TERM, then KILL after a short
+    grace period to any survivor whose process identity still matches. Both
+    roots are unique per task and never
+    shared, so this can never reach another task's or the primary's
+    processes. Idempotent: nothing left to find is a silent no-op.
+  Fix 3 - sweep abandoned remote job workers. A remote job worker started
+    from a worktree's own bin/ outlives that worktree's removal without
+    being reachable by Fix 2, because its working directory is wherever it
+    was launched rather than the task worktree (observed 2026-08-07: 29
+    workers at ppid 1, 1-2 days old, each still polling and appending to a
+    log in a pruned pipeline gate worktree). bin/fm-remote-job-reap-orphans.sh
+    owns that sweep and its safety rule; it never touches a worker whose code
+    root still exists, so the account's healthy LaunchAgent worker and every
+    live remote secondmate worker are out of scope. Best effort: a sweep
+    failure never blocks this teardown.
+[exit=0]
+
+$ [BRANCH] timeout 10 bin/fm-send.sh --help
+Steer a task by durable record: write the message into the task's steering
+inbox and ring a constant doorbell line into its terminal, best-effort.
+Usage: fm-send.sh <target> [--resolve-key <key>]... [--fire-and-forget <delivery-id>] <text...>
+  <target> may be an exact task id, a legacy fm-<id> task label resolved
+  through this home's state/<id>.meta, or an explicit well-formed backend
+  target. fm-send refuses unresolved guesses rather than falling back to a
+  tmux window search, because a "successful" send to the wrong endpoint is
+  worse than a loud failure.
+Special keys instead of text: fm-send.sh <target> --key Enter
+Key support is backend-specific: tmux/herdr support Escape, Enter, and C-c;
+Orca currently supports Enter and C-c only, and rejects Escape.
+
+Two data planes:
+
+INBOX - the default for text to a task recorded in this home, local and
+remote alike. The message is appended as a durable sequenced record under
+the task's steering inbox (newlines are legal) - state/<id>.inbox/ for a
+local task, or the remote home's host-local inbox reached through fm-on.sh
+for a remote secondmate - and the terminal receives only one short constant
+self-describing doorbell line plus Enter, best-effort. The durable record IS
+the delivery, so the record's fate alone governs the exit: 0 = the steer is
+durably sent (recorded); nonzero = nothing was confirmed delivered and a
+resend is appropriate (unresolvable target, an endpoint that cannot be
+locked and revalidated or that retired or changed, an unwritable record, a
+failed or lost remote transport) or a decision-close append failed after
+delivery (the error then carries the exact manual close). The remote enqueue
+is idempotent: the remote leg deduplicates an exact re-run of the same
+request onto the existing record (bin/fm-task-inbox-lib.sh), so after a lost
+transport (ssh exit 255, completion unknown) fm-send retries the same leg
+once itself. For an ordinary reply-bearing request, a later re-run is
+idempotent only through the printed FM_PENDING_REPLY_EXISTING_CORR=<corr>
+command: it preserves the same correlation, body, and record, while a plain
+re-run mints a new correlation and delivers a separate record. An explicit
+fire-and-forget request instead retries with its same caller-supplied delivery
+id. A still-unconfirmed reply-bearing request keeps its reply expectation
+preserved for the record that may have landed.
+Pending-reply bookkeeping trouble after a durable enqueue NEVER exits
+nonzero: with the recovery marker stored the watcher reconciles it silently,
+and with both the commit and the marker lost the send prints a distinct
+"reply-tracking-degraded (steer delivered, do not resend)" warning instead,
+because a resend-inviting status there would duplicate a delivered
+instruction. There is no delivered-unconfirmed
+outcome on this plane: "did the doorbell land" is no longer the question -
+"was the message acted on" is, and that is answered asynchronously for an
+ordinary record by the worker's acknowledgement move into handled/. The
+watcher re-rings an unacknowledged message while its endpoint remains
+available, escalates after the bounded ladder, and instead routes a positively
+dead or missing endpoint directly to recovery without typing. An explicit
+fire-and-forget record is excluded from that ladder.
+bin/fm-task-inbox-lib.sh owns the record format, the doorbell line, and the
+re-ring ladder. The composer pre-check before the ring is ADVISORY only: when
+the composer visibly holds pending text the ring is skipped with a notice and
+the watcher re-rings an ordinary record later; no composer verdict is
+delivery proof on this plane, and a failed ring never fails the send.
+
+TYPED - the LOCAL text that must reach the terminal itself: a harness-native
+invocation (a leading "/", or a leading "$" to a codex target) must reach
+the harness's own parser, and an explicit backend target names an endpoint,
+not a task, so it stays typed even when local metadata happens to match it
+(the same boundary that keeps it unmarked and outside --resolve-key). These
+type the literal
+text through the target backend's verified submit core: typed ONCE, then
+Enter retried (never retyped) until the backend confirms a submit or reports
+an inconclusive send. Typed-plane exit contract: 0 = submit confirmed;
+3 = the text was typed into the live endpoint and
+Enter was sent, but the submit read-back stayed unconfirmed (verify the pane
+before any resend, and never re-type blindly; a marked request's
+pending-reply expectation stays armed because this outcome is not a proven
+failure); any other nonzero = the send failed and nothing may be assumed
+delivered. Submission dispatches through the target's recorded backend; the
+tmux adapter shares its composer/submit core with the away-mode daemon via
+bin/fm-tmux-lib.sh. Tune with FM_SEND_RETRIES (default 3; agy typed targets
+default to 20 for agy's late busy render) / FM_SEND_SLEEP (0.4). Slash
+commands, and codex `$...` skill invocations resolved through harness meta,
+get a longer pre-Enter settle so completion popups do not swallow Enter.
+A remote secondmate target has no typed text plane at all:
+every remote text steer rides the inbox (a marked secondmate request already
+reaches the harness as marker-prefixed chat rather than a parser command, so
+routing a remote "/..." or "$..." through the record changes nothing the
+parser would have seen); only --key still crosses to the remote pane as a
+keystroke.
+
+Stage-1 compatibility boundary: classification uses the original pre-marker
+text, but secondmate marking still precedes every typed submission. Therefore
+a marked parser-native secondmate invocation intentionally reaches the harness
+as marker-prefixed chat rather than executing as a parser command. This is a
+pre-existing interaction retained for byte compatibility in this local-inbox
+stage; do not move the marker behind the invocation or omit it here. Follow-up
+fm-send-secondmate-harness-invocation-r1 owns that behavior.
+
+From-firstmate marker: when the resolved target is a task selector whose meta
+records kind=secondmate, the message uses the live-charter-compatible
+from-firstmate carrier owned by bin/fm-operational-input.sh so the secondmate
+routes its reply via its status file or a status-pointed doc instead of
+stranding it in chat the main firstmate never reads. On the inbox plane the
+marker travels verbatim inside the recorded body. A crewmate/scout target,
+an explicit backend-target escape-hatch target, and the --key path are never
+marked - their behavior is unchanged.
+
+Parent-owned pending-reply expectation: every newly marked secondmate request
+except an explicit --fire-and-forget delivery receives a privacy-safe
+correlation id and a durable parent record under state/pending-replies/ before
+delivery (bin/fm-pending-reply-lib.sh). Delivery
+success and reply success are separate facts: delivery never resolves the
+expectation. On the inbox plane the durable enqueue IS delivery to the task's
+record, so the expectation is marked delivered at enqueue time; when that
+bookkeeping commit fails after its durable recovery marker is stored, the
+send remains successful and watcher reconciliation owns the repair, and when
+the commit and marker are BOTH lost the send still remains successful with a
+reply-tracking-degraded warning naming the expectation an operator must
+inspect (it can no longer reconcile or escalate on its own). Only a
+failed enqueue discards the expectation. On the typed plane an unconfirmed submit (exit 3) keeps
+it armed rather than dropping it, and only a proven send failure discards it.
+Set FM_PENDING_REPLY_EXISTING_CORR=<id> when re-sending a recovery request
+for an already-open expectation so a second record is not created. Direct
+unmarked captain input never creates one. A marked secondmate instruction
+sent with --fire-and-forget <16-hex-delivery-id> uses the same inbox transport
+without creating a reply expectation; its delivery id makes uncertain retries
+idempotent while allowing a later identical instruction to be distinct.
+
+Remote secondmate delivery: the send crosses fm-on.sh to a host-local leg
+(bin/fm-remote-secondmate-control.sh cmd_send) that writes the message as a
+durable record into the remote home's steering inbox and rings the remote
+doorbell, best-effort. The remote record is the delivery, exactly as it is
+locally: leg exit 0 means durably recorded (fm-send then exits 0, marks the
+pending-reply expectation delivered, and closes any --resolve-key
+decisions), and any real remote failure fails loudly with the remote leg's
+own stderr attached. Transport loss (ssh exit 255) means completion unknown,
+so fm-send retries the identical leg once - safe because the remote write
+deduplicates the same request onto the same record - and a still-lost
+transport exits nonzero while preserving a reply-bearing marked request's
+expectation, since the record may have landed. Its error prints the exact
+FM_PENDING_REPLY_EXISTING_CORR=<id> resend command that preserves the body
+and makes a later remote enqueue deduplicate onto that same record. An
+unconfirmed fire-and-forget request exits 3 and names the same delivery id to
+retry. Every remote transport attempt is bounded by FM_SEND_REMOTE_BUDGET
+seconds (default 30, and any override must be a positive integer): a bound
+hit is completion-unknown and exits through this same unconfirmed contract
+instead of waiting out a busy remote queue.
+The remote host runs no re-ring ladder of its own: a swallowed ordinary
+doorbell surfaces through the parent's pending-reply recovery and escalation,
+whose recovery request re-rings the remote doorbell when it is enqueued;
+fire-and-forget delivery deliberately arms neither mechanism. Internal
+semantic callers may set FM_SEND_EXPECTED_SPAWN_GEN or
+FM_SEND_EXPECTED_REMOTE_HOST to require that sampled identity to still match
+during the final locked remote-route validation; unset or empty guards do not
+change ordinary sends.
+
+Decision closure (answerer-closes): pass --resolve-key <key> (repeatable,
+before the message) when this send answers an open keyed needs-decision: or
+blocked: record in the target task's state/<id>.status. fm-send itself
+appends the closing resolved line to that status file, so the captain-facing
+OPEN DECISIONS record closes at answer time and never depends on the busy
+worker writing a matching resolved line. Ordinary keys close with
+"resolved [key=<key>]: answered: <capped excerpt>". A reserved key
+(pending-reply-* today; bin/fm-classify-lib.sh's reserved-key guard) is
+closed with the owning library's vocabulary note
+(fm_pending_reply_close_note_for_key / fm_pending_reply_resolved_note), so
+the fold actually drops it; a bare answered: note is not a reserved-key
+transition and is never written for those keys. If this send cannot produce
+a note the guard will accept, or the structural key would be lost to the
+status-line cap, it refuses before sending and names the cause rather than
+exiting 0 on a silent no-op. After a delivered close it also
+re-folds and fails loudly if the named key is still open. On the inbox plane
+the close happens at ENQUEUE time, because enqueue is durable delivery to
+the task's record; the worker reading the answer late is covered by the
+acknowledgement re-ring ladder. On the typed plane it still waits for the
+confirmed submit. The close is a LOCAL append for every target kind -
+crewmate, scout, local secondmate, and remote secondmate alike - because the
+open-decision ledger fm-wake-drain folds lives in this home's own state dir
+(a remote mate's escalations reach it through the parent-replies ingest);
+only the answer message crosses the backend or remote transport.
+
+Chat is also a channel that carries keyed captain answers, so the same flag
+feeds bin/fm-captain-hold.sh's one keyed-answer intake for any key that names
+a captain-held task in this home - the key as a task id itself, or through
+the legacy `<task>-decision-<key>` identity for pre-collapse rows. fm-send
+closes nothing itself; it hands the intake `<task-id>\t<answer>\t<label>`
+exactly as every other channel does, and the intake owns what that means.
+This is what lets an answer reach a decision that has already been
+transferred from the live status log to its durable captain-held task, which
+the status ledger alone can no longer close.
+
+Each named key must therefore currently be open in ONE of the two ledgers: open
+in this home's status log per status_open_decisions (bin/fm-classify-lib.sh), or
+a still-open captain-held task resolved as above. A key in neither is refused
+before sending, so a mistyped key cannot deliver an answer while silently
+orphaning the decision. A failed or unconfirmed send never closes a key; a
+delivered answer whose closing append fails exits nonzero with the exact
+manual close command, leaving the decision open to re-surface (the safe
+direction). A send without the flag never closes anything: a routine steer,
+working:, or done: event still cannot clear a captain decision. The flag is
+refused with --key, with an explicit backend target (no task ledger in this
+home), and with an empty message.
+
+After a successful TYPED-plane submit fm-send pauses FM_SEND_SETTLE seconds
+(default 1, 0 disables) before returning: submit confirmation only proves the
+text was accepted, but the harness needs a beat to spin up the turn before its
+busy footer appears, so an immediate peek would otherwise see the stale idle
+pane. The pause is typed-plane-only; the inbox plane, the shared submit core
+(used by the away-mode daemon, which only needs "submitted"), and the --key
+path do not pay it.
+[exit=0]
+
+===== fm-crew-state with no id =====
+$ [BASE] bin/fm-crew-state.sh
+usage: fm-crew-state.sh <id>
+[exit=2]
+
+$ [BASE] bin/fm-crew-state.sh --help
+state: unknown · source: none · no metadata for --help
+[exit=0]
+
+$ [BRANCH] bin/fm-crew-state.sh
+alpha-task: state: unknown · source: none · worktree gone (torn down?)
+beta-task: state: unknown · source: none · worktree gone (torn down?)
+[exit=0]
+
+$ [BRANCH] bin/fm-crew-state.sh --help
+fm-crew-state.sh - deterministic read of a crew's CURRENT state.
+
+Why this exists: state/<id>.status is an append-only, best-effort EVENT LOG.
+Crews append only wake-worthy transitions (done/needs-decision/blocked/paused/failed)
+and nothing when they silently resume, so `tail -1` of that log reports the
+last EVENT, not the current STATE. After firstmate resolves a needs-decision
+or blocked and the crew resumes (responds to the gate, the pipeline fixes, it
+re-validates), the log's last line stays stale. This helper never infers the
+current state from a tail of the log: it reads the authoritative source (a
+selected-pipeline run-step attributed under bin/fm-nm-run-lib.sh's contract, else
+the pane busy-signature) and reconciles the possibly-stale log against it.
+
+The determinism lives entirely here - only run-step / pane / log reads plus
+fixed mapping logic, no heuristics and no LLM. Output is one stable, parseable,
+token-tight line firstmate can read every heartbeat:
+
+  state: <working|parked|done|blocked|paused|failed|unknown> · source: <run-step|pane|status-log|cloud|remote-endpoint|none> · <detail>
+
+Logic, in order:
+  1. Resolve worktree + backend target + kind from state/<id>.meta. A
+     kind=cloud record reports its tracked RemoteTrigger/session context
+     without local worktree or endpoint reads. A meta recording remote_host=
+     is a remote secondmate: its worktree and endpoint
+     live on that host, so the local worktree and pane reads are skipped and
+     the remote host is asked for the endpoint's recovery-grade state
+     (fm-on.sh + fm-remote-secondmate-control.sh state). alive falls through
+     to the routed status log; dead/missing report the remote verdict; an
+     unreachable or unreadable remote reports unknown-remote, never a false
+     gone/dead.
+  2. Matching selected-pipeline run for this crew's branch AND current code identity,
+     active or terminal (from `axi status`, or the coarse `runs`
+     fallback)? Branch name alone is not enough: a historical run on a reused
+     branch whose head was rewritten or diverged must not be attributed.
+     A run matches when its head equals the worktree HEAD, or the worktree HEAD
+     is an ancestor of the run head (pipeline fix commits advanced the run on
+     the same line of history). Local work that advanced past the run head, or
+     diverged from it, invalidates attribution. While the pipeline owns the
+     branch (branch_sync.state=pipeline_owned), its own custody attribution
+     binds an ACTIVE run without head equality (fm_nm_run_is_pipeline_owned_active
+     in bin/fm-nm-run-lib.sh).
+     A run head whose commit object the task copy never fetched (the pipeline
+     committed its fix round in its own checkout) cannot be verified locally;
+     that row is recognized only as a provable pipeline-owned continuation -
+     the branch's ACTIVE newest ledger row, anchored by the row immediately
+     before it having ended at exactly this worktree's head - so an active fix
+     round never reads as an older failed run (rule owned by
+     fm_nm_runs_status_for_worktree in bin/fm-nm-run-lib.sh).
+     More than one recorded run can bind to this worktree at once, and
+     bin/fm-nm-run-lib.sh also owns which of them wins: a LIVE run always
+     outranks a terminal one, so a terminal answer here is provisional until
+     the ledger has been asked whether a live sibling run exists.
+     The run-step is AUTHORITATIVE: running/fixing -> working, ci -> working,
+     awaiting_approval/fix_review -> parked (with gate findings), terminal
+     passed/checks-passed -> done, failed/cancelled -> failed. EXCEPT: while
+     the active step is ci, `axi status` alone cannot tell "still waiting on
+     checks" from "checks green, waiting on merge" (see nm_ci_checks_state) -
+     a ci-step log-tail check overrides working -> done once checks read
+     green, so a green PR is never silently read as still-validating. And a
+     terminal FAILED run whose only failure is the ci monitor step, after
+     every substantive step completed and the ci log's last marker reads
+     checks green, also reads done (held-for-merge), never failed: a monitor
+     whose only remaining job is to observe a human merge decision must not
+     convert the absence of that decision into a failure verdict
+     (nm_failed_run_is_green_held_ci; 2026-09-05 jr-voice incident). In the
+     coarse runs-ledger fallback (no steps table, no ci log), a terminal
+     FAILED record whose daemon an explicit probe proves down reads unknown,
+     never failed: an instrument failure must not read as work failure
+     (nm_daemon_probe_down).
+  3. Reconcile the status log: if its last line says needs-decision/blocked but
+     the run-step shows the run moved on, the log is deterministically stale and
+     is flagged superseded. A genuinely parked run plus a needs-decision log
+     agree, and are reported as parked. A `blocked:` line that reports a
+     refused or missing daemon socket remains blocked even if an attributed
+     run record is stale or terminal. Other daemon, timeout, or unreachability
+     claims are superseded BECAUSE THE RUN IS ALIVE when the run is
+     running/fixing with recent reported activity: a killed or timed-out drive
+     call is not daemon death, so that claim is answered by steering the crew
+     to reattach, not by escalating.
+  4. Remaining no-run tasks (pre-validation, or kind=scout): fall back to the
+     recorded backend's pane busy state, then the status log's last line only
+     when its verb maps to a recognized run-state. Decision-only events such as
+     `resolved` never become current state or detail.
+  5. Missing meta or torn-down worktree: report unknown · none. If no run is
+     attributed to this crew, a dead endpoint also reports unknown · none rather
+     than trusting a stale status log. On tmux and herdr, which own a
+     recovery-grade classifier, only its positive death evidence reads as gone
+     (the endpoint is authoritatively absent, or its pane holds no agent); an
+     endpoint that merely failed to answer reports unknown · none as
+     unreachable, and an alive endpoint whose scrollback read failed is still
+     classified by step 4. Backends with no classifier keep reading a failed
+     capture as gone. The fallback's own comment owns the per-verdict rules.
+
+Read-only and side-effect free. Always exits 0 on a successful read regardless
+of state. With no id it prints one `<id>: <state line>` per task recorded in
+this home, so a whole-fleet read needs no separate command.
+[exit=0]
+
+===== fm-captain-hold: reason with parentheses, complete misuse =====
+$ [BASE] bin/fm-captain-hold.sh hold jev-scout --reason Pick the lead tool plan: Blitz ($99/mo, about 60k leads) or MoltSets ($27/mo, cheapest)
+fm-captain-hold: reason must not contain parentheses (tasks-axi hold contract)
+[exit=1]
+
+$ [BASE] grep jev-scout backlog/state files
+- [ ] jev-scout - Jev integration scout (since 2026-12-25)
+
+$ [BASE] bin/fm-captain-hold.sh open jev-scout
+fm-captain-hold: compatible tasks-axi is required
+[exit=2]
+
+$ [BASE] bin/fm-captain-hold.sh complete --none
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+The semantic policy is owned once by
+.agents/skills/captain-hold-lifecycle/SKILL.md. This script never reads
+report, visual-review, chat, or terminal prose to guess whether the captain
+owes an answer. The invoking agent decides what is genuinely waiting on the
+captain; this script supplies guarded creation, a durable record of what the
+captain actually said, the investigation completion gate, and the one
+keyed-answer intake every channel feeds.
+
+There is no separate decision type. A captain call is an ordinary backlog
+task held for the captain through this script's mandatory `hold` subcommand,
+and its identity is simply the task id. Older installs created derived
+`<origin>-decision-<key>` identities through bin/fm-decision-hold.sh; those
+rows are already plain task ids, so they keep working here unchanged, and
+the legacy inputs noted below resolve them without a migration.
+All backlog reads and mutations address the active home's configured data
+directory the way bin/fm-backlog-transition-lib.sh does, which keeps main-home
+and secondmate-home ownership aligned with the work that discovered the call.
+
+Usage:
+  fm-captain-hold.sh hold <task-id> --reason <reason> \
+    [--title <title>] [--repo <repo>] [--origin <origin-id>] [--until YYYY-MM-DD]
+  fm-captain-hold.sh answer <task-id> --decision-file <path> [--release]
+  fm-captain-hold.sh answers [<legacy-origin> | --any-origin] --source <provenance>   (keyed answers on stdin)
+  fm-captain-hold.sh reconcile-requests --source-id <source-id> --source <provenance>   (task ids on stdin)
+  fm-captain-hold.sh bind <source-id> [<legacy-origin> | --any-origin]
+  fm-captain-hold.sh unbind <source-id>
+  fm-captain-hold.sh binding <source-id>
+  fm-captain-hold.sh complete <origin-id> (--none | <task-id>...)
+  fm-captain-hold.sh verify <origin-id>
+  fm-captain-hold.sh open <task-id> [--identity] [--distinguish-absent]
+  fm-captain-hold.sh diverged
+  fm-captain-hold.sh reconcile list
+  fm-captain-hold.sh reconcile close <task-id> --evidence-file <path>
+  fm-captain-hold.sh reconcile note <task-id> --note-file <path>
+
+`hold` places an existing task under an active captain hold, or creates the
+task first when no work item exists to hold (--title required to create; the
+optional --origin records provenance in the new task's body and supplies the
+default repo from that origin's metadata). Prefer holding the work item the
+question gates over minting a new row. The command records a UTC `Captain
+hold set:` timestamp in the task body: repeating an active hold preserves the
+existing timestamp, while re-holding released work starts a new lifecycle.
+A task already closed is refused rather than reopened. `--until` records the
+captain's own deferral date through `tasks-axi hold --until`, so a "revisit
+later" answer is stored as a date instead of a live card.
+
+`answer` records the captain's exact words and resolves the call in the same
+act. It requires a non-empty captain decision file of at most 8192 bytes and
+writes a resolution block while preserving the leading hold-set stamp until
+the close succeeds (the previous body is preserved and archived through
+tasks-axi --archive-body). It closes a question with `tasks-axi done` - or,
+with `--release`, lifts the hold with `tasks-axi unhold` so a captain-gated
+WORK item resumes without closing - and restores resolution-first body
+ordering. An exact retry also completes unfinished ordering normalization and
+is idempotent only when its requested close mode
+matches the newest record; a changed decision or a mode mismatch is rejected.
+A re-held task may record a new answer on top. On a task already closed outside this script,
+`answer` records the missing resolution block (the old `repair` path) only
+when the task still carries the captain-hold provenance tasks-axi preserves
+through a close, so an ordinary finished task cannot be dressed up as an
+answered captain call. A hold that expired by date (`--until` in the past) is
+still answerable: the surviving hold annotations, not tasks-axi's live
+`held:` bit, prove the captain owned it.
+
+ONE KEYED-ANSWER INTAKE, FED BY EVERY CHANNEL.
+"A keyed answer resolves its matching captain-held task" is a single
+capability, owned here and nowhere else. `answers` reads
+`<task-id>\t<answer>\t<label>[\t<mode>]` lines on stdin and resolves each named
+task through the very same `answer` path above, so every guard applies
+identically no matter which channel the answer arrived on. The key IS the
+task id - no identity arithmetic. The optional fourth field selects the close:
+empty or `done` completes the task, `release` lifts the hold so held work
+resumes; anything else is skipped. A key that names no task, a task that is
+not held for the captain, or a task already closed is reported as `skipped:`
+and feeds nothing. A replayed delivery whose answer digest and requested
+close mode both match the newest record is reported `closed:` and is a no-op;
+a mode mismatch is skipped. The command exits nonzero when any key was
+skipped. `--source` is provenance text recorded in the
+durable decision, never a behavior switch: this command has no per-channel
+branch and no knowledge of chat, review decks, or any transport.
+Legacy input: an optional positional origin (or a stored concrete-origin
+binding) makes a key that names no task fall back to the old
+`<origin>-decision-<key>` identity, so an in-flight pre-collapse channel
+keeps closing its rows; `--any-origin` and the stored `(any)` marker mean
+what an absent origin means and are accepted for the same reason.
+
+RECONCILE IS RESERVED AT THIS INTAKE, NOT FILTERED IN A CHANNEL.
+The exact answer value `reconcile` means "go re-check reality", never "the
+captain answered". `answers` matches it before it reads the close mode,
+visibly refuses it, and never passes it to `answer`, so no channel and no
+card-declared mode can turn it into a close, release, or request. A separate
+`reconcile-requests` intake verifies a captured source's binding before it
+records a durable request under `state/reconcile-requests/`.
+
+`reconcile` is the verify-then-decide half. Both outcomes require the pending
+request created by the captain's board selection. `close` is the moot outcome:
+it requires the evidence that made the call moot, writes a `reconciled` resolution record
+under a `Reconciliation evidence:` label so it can never read as the
+captain's words, and closes the task. `note` is the still-active outcome: it
+appends one dated `Captain hold reconciled:` note and leaves the hold in
+place. A normal answer also retires the request because the call is settled.
+`list` is the read-only enumeration.
+docs/captain-hold-lifecycle.md owns the semantics.
+
+A channel's ONLY job is to turn whatever it received into those keyed lines
+and pipe them here. It must never map keys to tasks, build decision records,
+choose a close mode beyond what its card declared, or close anything itself.
+
+`bind`, `unbind`, and `binding` record that a captured-answer SOURCE feeds
+this intake, for any channel whose answers arrive detached from their origin
+(a process-event source id, for example). The binding is a private record
+under `state/decision-bindings/`; a source with no binding feeds nothing, so
+this whole path is opt-in per source and an unbound source behaves as if it
+did not exist. `bind` deliberately does not require the source to exist yet,
+so a channel can be bound BEFORE it is armed. The optional second argument
+exists only for legacy pre-collapse records and callers: a concrete origin is
+stored verbatim and used as the composition fallback above, and
+`--any-origin` stores the same `(any)` marker a plain `bind <source-id>`
+stores. `binding` prints the stored value verbatim and `answers` accepts it,
+so the process-event runner's feed seam is unchanged.
+
+`complete` is the shared investigation and visual-review completion gate.
+It attests, in the origin task's metadata, the reviewed inventory of
+captain-held tasks that carry the origin's unresolved captain calls.
+`--none` is an explicit semantic attestation that the just-reviewed surface
+has no unresolved captain call, and is refused while the origin still has an
+open keyed status decision. With a non-empty inventory, every listed task is
+verified durable (actively captain-held, or closed with a recorded answer),
+the inventory is unioned idempotently into the metadata, and every still-open
+keyed status decision is transferred to its durable owner with a
+`captain-held [key=...]` status close naming the inventory. Later review
+passes may add ids. A post-teardown visual review can complete against the
+surviving report and tasks without recreating task state.
+`verify` is read-only and is called by scout teardown, so teardown cannot
+erase a source before this gate has succeeded: every recorded inventory
+entry must still be durable and no keyed status decision may be open.
+Metadata compatibility: the attestation keeps the historical
+`decisions_reviewed=1` and `decision_keys=` keys, and an inventory entry that
+names no existing task resolves through the legacy `<origin>-decision-<entry>`
+identity, so pre-collapse metadata written by fm-decision-hold.sh verifies
+unchanged. An entry that exists as a task id is always that task. On the
+Beads backend an attested legacy markdown id that resolves to no task is
+accepted through the migrated row fm-hold-migration produced, found by the
+authoritative evidence first: a row whose notes carry the marker line
+"migrated from data/backlog.md id <legacy id>", alone or followed by
+" on <date>". Only when no row carries that line is the legacy id tried under
+the configured beads prefix, and that name-only guess is accepted solely for
+a single row still held for the captain; two such rows refuse rather than
+attest, and `complete` names each prefix-resolved row beside its attested
+legacy id so the guess stays auditable.
+
+`open` is the read-only predicate a mechanical closer asks before it may
+retire a task's row: is this task still an open captain call? Exit 0 means it
+is (not Done, hold kind captain), 1 means it is not, and 2 means the answer
+could not be established, so a caller that must never close a live call can
+treat "cannot tell" as its own case instead of as a no. With
+`--distinguish-absent`, an absent local task returns 3 instead of 1; a home
+with no backlog file counts as absent, because it records no captain calls.
+It prints nothing on these predicate results and mutates nothing, unless
+`--identity` asks it to print this call's
+LIFECYCLE identity, which it does on an exit 0 only. That identity - the
+hold-set stamp and the count of recorded answers - is what distinguishes two
+successive calls on one task id: re-holding released work starts a new
+lifecycle without necessarily touching the task's status log, so a consumer
+that bounds repeated work per call cannot use the task id alone.
+bin/fm-teardown.sh asks it before its automatic
+backlog close and, on 0, returns the row to Queued with its deliverable
+recorded instead (bin/fm-backlog-transition-lib.sh owns that transition), so
+holding the very work item a question gates is safe; only `answer` with the
+captain's words or evidence-backed `reconcile close` closes the call.
+bin/fm-watch.sh asks it when an ordinary
+crew task reaches a due stale alarm - its open backlog hold need not appear in
+the task's last status line - and on a 0 bounds repeated alarms from new pane
+hashes for the decision.
+
+`diverged` is the read-only guard over the seam between the two records of
+one captain call. See "record divergence" beside command_diverged below.
+
+Resolution records: the block written into the body names this script, the
+decision digest, and a `Resolution mode:` of answered, released, repaired, or
+reconciled. Records written by the retired fm-decision-hold.sh (routed,
+declined, answered, repaired) are recognized everywhere a record is read, so
+nothing already closed needs rewriting.
+
+Parent channel: inside a secondmate home a task held for the captain, and its
+answer, are captain-facing facts the moment they are recorded, so `hold`
+publishes `needs-decision [key=captain-hold-<task>-<n>]` and `answer` (and
+`answers`) the matching `resolved` line on the parent channel through
+bin/fm-parent-channel-lib.sh, whether or not the mate model appends anything.
+<n> is the count of resolution records the body already carries plus one, so
+a released and re-held task opens and closes a distinct parent decision with
+no new persisted state, and an exact retry republishes the same line, which
+the channel deduplicates. A main home has no channel and publishes nothing.
+The hold or answer is already durable in the backlog, so a channel that
+cannot be written is reported as `actionable:` on stderr rather than undoing
+the record; bin/fm-inactive-reconcile.sh's diagnostics name a broken binding.
+[exit=2]
+
+$ [BASE] env FM_TASK_ID=count-files bin/fm-captain-hold.sh complete --none
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+The semantic policy is owned once by
+.agents/skills/captain-hold-lifecycle/SKILL.md. This script never reads
+report, visual-review, chat, or terminal prose to guess whether the captain
+owes an answer. The invoking agent decides what is genuinely waiting on the
+captain; this script supplies guarded creation, a durable record of what the
+captain actually said, the investigation completion gate, and the one
+keyed-answer intake every channel feeds.
+
+There is no separate decision type. A captain call is an ordinary backlog
+task held for the captain through this script's mandatory `hold` subcommand,
+and its identity is simply the task id. Older installs created derived
+`<origin>-decision-<key>` identities through bin/fm-decision-hold.sh; those
+rows are already plain task ids, so they keep working here unchanged, and
+the legacy inputs noted below resolve them without a migration.
+All backlog reads and mutations address the active home's configured data
+directory the way bin/fm-backlog-transition-lib.sh does, which keeps main-home
+and secondmate-home ownership aligned with the work that discovered the call.
+
+Usage:
+  fm-captain-hold.sh hold <task-id> --reason <reason> \
+    [--title <title>] [--repo <repo>] [--origin <origin-id>] [--until YYYY-MM-DD]
+  fm-captain-hold.sh answer <task-id> --decision-file <path> [--release]
+  fm-captain-hold.sh answers [<legacy-origin> | --any-origin] --source <provenance>   (keyed answers on stdin)
+  fm-captain-hold.sh reconcile-requests --source-id <source-id> --source <provenance>   (task ids on stdin)
+  fm-captain-hold.sh bind <source-id> [<legacy-origin> | --any-origin]
+  fm-captain-hold.sh unbind <source-id>
+  fm-captain-hold.sh binding <source-id>
+  fm-captain-hold.sh complete <origin-id> (--none | <task-id>...)
+  fm-captain-hold.sh verify <origin-id>
+  fm-captain-hold.sh open <task-id> [--identity] [--distinguish-absent]
+  fm-captain-hold.sh diverged
+  fm-captain-hold.sh reconcile list
+  fm-captain-hold.sh reconcile close <task-id> --evidence-file <path>
+  fm-captain-hold.sh reconcile note <task-id> --note-file <path>
+
+`hold` places an existing task under an active captain hold, or creates the
+task first when no work item exists to hold (--title required to create; the
+optional --origin records provenance in the new task's body and supplies the
+default repo from that origin's metadata). Prefer holding the work item the
+question gates over minting a new row. The command records a UTC `Captain
+hold set:` timestamp in the task body: repeating an active hold preserves the
+existing timestamp, while re-holding released work starts a new lifecycle.
+A task already closed is refused rather than reopened. `--until` records the
+captain's own deferral date through `tasks-axi hold --until`, so a "revisit
+later" answer is stored as a date instead of a live card.
+
+`answer` records the captain's exact words and resolves the call in the same
+act. It requires a non-empty captain decision file of at most 8192 bytes and
+writes a resolution block while preserving the leading hold-set stamp until
+the close succeeds (the previous body is preserved and archived through
+tasks-axi --archive-body). It closes a question with `tasks-axi done` - or,
+with `--release`, lifts the hold with `tasks-axi unhold` so a captain-gated
+WORK item resumes without closing - and restores resolution-first body
+ordering. An exact retry also completes unfinished ordering normalization and
+is idempotent only when its requested close mode
+matches the newest record; a changed decision or a mode mismatch is rejected.
+A re-held task may record a new answer on top. On a task already closed outside this script,
+`answer` records the missing resolution block (the old `repair` path) only
+when the task still carries the captain-hold provenance tasks-axi preserves
+through a close, so an ordinary finished task cannot be dressed up as an
+answered captain call. A hold that expired by date (`--until` in the past) is
+still answerable: the surviving hold annotations, not tasks-axi's live
+`held:` bit, prove the captain owned it.
+
+ONE KEYED-ANSWER INTAKE, FED BY EVERY CHANNEL.
+"A keyed answer resolves its matching captain-held task" is a single
+capability, owned here and nowhere else. `answers` reads
+`<task-id>\t<answer>\t<label>[\t<mode>]` lines on stdin and resolves each named
+task through the very same `answer` path above, so every guard applies
+identically no matter which channel the answer arrived on. The key IS the
+task id - no identity arithmetic. The optional fourth field selects the close:
+empty or `done` completes the task, `release` lifts the hold so held work
+resumes; anything else is skipped. A key that names no task, a task that is
+not held for the captain, or a task already closed is reported as `skipped:`
+and feeds nothing. A replayed delivery whose answer digest and requested
+close mode both match the newest record is reported `closed:` and is a no-op;
+a mode mismatch is skipped. The command exits nonzero when any key was
+skipped. `--source` is provenance text recorded in the
+durable decision, never a behavior switch: this command has no per-channel
+branch and no knowledge of chat, review decks, or any transport.
+Legacy input: an optional positional origin (or a stored concrete-origin
+binding) makes a key that names no task fall back to the old
+`<origin>-decision-<key>` identity, so an in-flight pre-collapse channel
+keeps closing its rows; `--any-origin` and the stored `(any)` marker mean
+what an absent origin means and are accepted for the same reason.
+
+RECONCILE IS RESERVED AT THIS INTAKE, NOT FILTERED IN A CHANNEL.
+The exact answer value `reconcile` means "go re-check reality", never "the
+captain answered". `answers` matches it before it reads the close mode,
+visibly refuses it, and never passes it to `answer`, so no channel and no
+card-declared mode can turn it into a close, release, or request. A separate
+`reconcile-requests` intake verifies a captured source's binding before it
+records a durable request under `state/reconcile-requests/`.
+
+`reconcile` is the verify-then-decide half. Both outcomes require the pending
+request created by the captain's board selection. `close` is the moot outcome:
+it requires the evidence that made the call moot, writes a `reconciled` resolution record
+under a `Reconciliation evidence:` label so it can never read as the
+captain's words, and closes the task. `note` is the still-active outcome: it
+appends one dated `Captain hold reconciled:` note and leaves the hold in
+place. A normal answer also retires the request because the call is settled.
+`list` is the read-only enumeration.
+docs/captain-hold-lifecycle.md owns the semantics.
+
+A channel's ONLY job is to turn whatever it received into those keyed lines
+and pipe them here. It must never map keys to tasks, build decision records,
+choose a close mode beyond what its card declared, or close anything itself.
+
+`bind`, `unbind`, and `binding` record that a captured-answer SOURCE feeds
+this intake, for any channel whose answers arrive detached from their origin
+(a process-event source id, for example). The binding is a private record
+under `state/decision-bindings/`; a source with no binding feeds nothing, so
+this whole path is opt-in per source and an unbound source behaves as if it
+did not exist. `bind` deliberately does not require the source to exist yet,
+so a channel can be bound BEFORE it is armed. The optional second argument
+exists only for legacy pre-collapse records and callers: a concrete origin is
+stored verbatim and used as the composition fallback above, and
+`--any-origin` stores the same `(any)` marker a plain `bind <source-id>`
+stores. `binding` prints the stored value verbatim and `answers` accepts it,
+so the process-event runner's feed seam is unchanged.
+
+`complete` is the shared investigation and visual-review completion gate.
+It attests, in the origin task's metadata, the reviewed inventory of
+captain-held tasks that carry the origin's unresolved captain calls.
+`--none` is an explicit semantic attestation that the just-reviewed surface
+has no unresolved captain call, and is refused while the origin still has an
+open keyed status decision. With a non-empty inventory, every listed task is
+verified durable (actively captain-held, or closed with a recorded answer),
+the inventory is unioned idempotently into the metadata, and every still-open
+keyed status decision is transferred to its durable owner with a
+`captain-held [key=...]` status close naming the inventory. Later review
+passes may add ids. A post-teardown visual review can complete against the
+surviving report and tasks without recreating task state.
+`verify` is read-only and is called by scout teardown, so teardown cannot
+erase a source before this gate has succeeded: every recorded inventory
+entry must still be durable and no keyed status decision may be open.
+Metadata compatibility: the attestation keeps the historical
+`decisions_reviewed=1` and `decision_keys=` keys, and an inventory entry that
+names no existing task resolves through the legacy `<origin>-decision-<entry>`
+identity, so pre-collapse metadata written by fm-decision-hold.sh verifies
+unchanged. An entry that exists as a task id is always that task. On the
+Beads backend an attested legacy markdown id that resolves to no task is
+accepted through the migrated row fm-hold-migration produced, found by the
+authoritative evidence first: a row whose notes carry the marker line
+"migrated from data/backlog.md id <legacy id>", alone or followed by
+" on <date>". Only when no row carries that line is the legacy id tried under
+the configured beads prefix, and that name-only guess is accepted solely for
+a single row still held for the captain; two such rows refuse rather than
+attest, and `complete` names each prefix-resolved row beside its attested
+legacy id so the guess stays auditable.
+
+`open` is the read-only predicate a mechanical closer asks before it may
+retire a task's row: is this task still an open captain call? Exit 0 means it
+is (not Done, hold kind captain), 1 means it is not, and 2 means the answer
+could not be established, so a caller that must never close a live call can
+treat "cannot tell" as its own case instead of as a no. With
+`--distinguish-absent`, an absent local task returns 3 instead of 1; a home
+with no backlog file counts as absent, because it records no captain calls.
+It prints nothing on these predicate results and mutates nothing, unless
+`--identity` asks it to print this call's
+LIFECYCLE identity, which it does on an exit 0 only. That identity - the
+hold-set stamp and the count of recorded answers - is what distinguishes two
+successive calls on one task id: re-holding released work starts a new
+lifecycle without necessarily touching the task's status log, so a consumer
+that bounds repeated work per call cannot use the task id alone.
+bin/fm-teardown.sh asks it before its automatic
+backlog close and, on 0, returns the row to Queued with its deliverable
+recorded instead (bin/fm-backlog-transition-lib.sh owns that transition), so
+holding the very work item a question gates is safe; only `answer` with the
+captain's words or evidence-backed `reconcile close` closes the call.
+bin/fm-watch.sh asks it when an ordinary
+crew task reaches a due stale alarm - its open backlog hold need not appear in
+the task's last status line - and on a 0 bounds repeated alarms from new pane
+hashes for the decision.
+
+`diverged` is the read-only guard over the seam between the two records of
+one captain call. See "record divergence" beside command_diverged below.
+
+Resolution records: the block written into the body names this script, the
+decision digest, and a `Resolution mode:` of answered, released, repaired, or
+reconciled. Records written by the retired fm-decision-hold.sh (routed,
+declined, answered, repaired) are recognized everywhere a record is read, so
+nothing already closed needs rewriting.
+
+Parent channel: inside a secondmate home a task held for the captain, and its
+answer, are captain-facing facts the moment they are recorded, so `hold`
+publishes `needs-decision [key=captain-hold-<task>-<n>]` and `answer` (and
+`answers`) the matching `resolved` line on the parent channel through
+bin/fm-parent-channel-lib.sh, whether or not the mate model appends anything.
+<n> is the count of resolution records the body already carries plus one, so
+a released and re-held task opens and closes a distinct parent decision with
+no new persisted state, and an exact retry republishes the same line, which
+the channel deduplicates. A main home has no channel and publishes nothing.
+The hold or answer is already durable in the backlog, so a channel that
+cannot be written is reported as `actionable:` on stderr rather than undoing
+the record; bin/fm-inactive-reconcile.sh's diagnostics name a broken binding.
+[exit=2]
+
+$ [BASE] bin/fm-captain-hold.sh complete | head -2
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+[exit=2]
+
+$ [BASE] bin/fm-captain-hold.sh complete --help | head -2
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+[exit=141]
+
+$ [BRANCH] bin/fm-captain-hold.sh hold jev-scout --reason Pick the lead tool plan: Blitz ($99/mo, about 60k leads) or MoltSets ($27/mo, cheapest)
+note: parentheses in the reason are stored as square brackets
+fm-captain-hold: compatible tasks-axi is required
+[exit=1]
+
+$ [BRANCH] grep jev-scout backlog/state files
+- [ ] jev-scout - Jev integration scout (since 2026-12-25)
+
+$ [BRANCH] bin/fm-captain-hold.sh open jev-scout
+fm-captain-hold: compatible tasks-axi is required
+[exit=2]
+
+$ [BRANCH] bin/fm-captain-hold.sh complete --none
+fm-captain-hold: complete needs the origin task id before --none: fm-captain-hold.sh complete <origin-id> (--none | <task-id>...)
+[exit=2]
+
+$ [BRANCH] env FM_TASK_ID=count-files bin/fm-captain-hold.sh complete --none
+fm-captain-hold: complete needs the origin task id before --none: fm-captain-hold.sh complete <origin-id> (--none | <task-id>...) - this task is count-files
+[exit=2]
+
+$ [BRANCH] bin/fm-captain-hold.sh complete | head -2
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+[exit=141]
+
+$ [BRANCH] bin/fm-captain-hold.sh complete --help | head -2
+fm-captain-hold.sh - deterministic mechanics for tasks held for the captain.
+
+[exit=141]
+
+===== fm-captain-hold hold with tasks-axi on PATH =====
+$ [BASE] bin/fm-captain-hold.sh hold jev-scout --reason Pick the lead tool plan: Blitz ($99/mo, about 60k leads) or MoltSets ($27/mo, cheapest)
+fm-captain-hold: reason must not contain parentheses (tasks-axi hold contract)
+[exit=1]
+
+$ [BASE] bin/fm-captain-hold.sh open jev-scout
+[exit=1]
+
+$ [BASE] grep -A3 jev-scout data/backlog.md
+- [ ] jev-scout - Jev integration scout (since 2026-12-25)
+## Done
+
+$ [BRANCH] bin/fm-captain-hold.sh hold jev-scout --reason Pick the lead tool plan: Blitz ($99/mo, about 60k leads) or MoltSets ($27/mo, cheapest)
+note: parentheses in the reason are stored as square brackets
+jev-scout
+[exit=0]
+
+$ [BRANCH] bin/fm-captain-hold.sh open jev-scout
+[exit=0]
+
+$ [BRANCH] grep -A3 jev-scout data/backlog.md
+- [ ] jev-scout - Jev integration scout (since 2026-12-25) (hold: Pick the lead tool plan: Blitz [$99/mo, about 60k leads] or MoltSets [$27/mo, cheapest]) (hold-kind: captain)
+  Captain hold set: 2026-12-26T00:46:47Z
+## Done
+

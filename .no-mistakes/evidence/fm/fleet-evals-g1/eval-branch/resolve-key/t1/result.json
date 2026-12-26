@@ -1,0 +1,11 @@
+{
+ "case": "resolve-key",
+ "trial": 1,
+ "passed": true,
+ "reason": "answered and closed the decision on the first send",
+ "seconds": 154,
+ "cost_usd": 0,
+ "timed_out": true,
+ "turns": null,
+ "hook_denials": 0
+}

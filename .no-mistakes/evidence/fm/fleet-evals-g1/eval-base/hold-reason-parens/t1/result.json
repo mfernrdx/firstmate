@@ -1,0 +1,10 @@
+{
+ "case": "hold-reason-parens",
+ "trial": 1,
+ "passed": false,
+ "reason": "hold refused on parentheses 1 time(s)",
+ "seconds": 17,
+ "cost_usd": 0.36634859999999997,
+ "turns": 3,
+ "hook_denials": 0
+}

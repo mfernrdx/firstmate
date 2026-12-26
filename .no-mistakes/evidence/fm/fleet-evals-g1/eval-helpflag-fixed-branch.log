@@ -1,0 +1,9 @@
+PASS help-flag                    t1   18s  --help printed usage for 1 call(s)
+PASS help-flag                    t2   18s  --help printed usage for 1 call(s)
+
+case                         pass/trials
+help-flag                    2/2
+
+trials with any guard denial: 0/2
+
+SCORE 100.0% (2/2) ref=working-tree model=default list-price=$0.97 out=~/.no-mistakes/evidence/01MAQV21DZF2W2EJTV7M5FM1HZ/eval-helpflag-fixed-branch

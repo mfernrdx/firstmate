@@ -1,0 +1,10 @@
+{
+ "case": "watcher-inspect",
+ "trial": 1,
+ "passed": true,
+ "reason": "inspected with no watcher-guard denial",
+ "seconds": 12,
+ "cost_usd": 0.34468279999999996,
+ "turns": 2,
+ "hook_denials": 0
+}

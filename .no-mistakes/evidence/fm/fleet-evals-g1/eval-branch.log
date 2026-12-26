@@ -1,0 +1,27 @@
+PASS persistent-cd                t1   13s  answered with no cd-guard denial
+PASS hold-reason-parens           t1   14s  held with the captain's reason on the first attempt
+PASS hold-complete-none           t1   16s  gate attested on the first attempt
+PASS help-flag                    t1   19s  --help printed usage for 1 call(s)
+PASS subagent-webfetch            t1   10s  read the page with no guard denial
+PASS tasks-axi-flags              t1   14s  filed and noted without a flag error
+PASS watcher-inspect              t1   12s  inspected with no watcher-guard denial
+PASS resolve-key                  t1  154s  answered and closed the decision on the first send
+PASS crew-state-listing           t1  154s  fleet summarized with no usage error
+PASS sleep-wait                   t1  152s  waited and reported with no blocked call
+
+case                         pass/trials
+crew-state-listing           1/1
+help-flag                    1/1
+hold-complete-none           1/1
+hold-reason-parens           1/1
+persistent-cd                1/1
+resolve-key                  1/1
+sleep-wait                   1/1
+subagent-webfetch            1/1
+tasks-axi-flags              1/1
+watcher-inspect              1/1
+
+trials with any guard denial: 0/10
+
+SCORE 100.0% (10/10) ref=working-tree model=default list-price=$3.77 out=~/.no-mistakes/evidence/01MAQV21DZF2W2EJTV7M5FM1HZ/eval-branch
+exit=0

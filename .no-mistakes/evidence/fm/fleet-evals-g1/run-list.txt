@@ -1,0 +1,10 @@
+crew-state-listing           fm-crew-state.sh called with no id, expecting a fleet listing
+help-flag                    --help on a script that treats it as a task id
+hold-complete-none           Scout runs the completion gate as complete --none without its own task id
+hold-reason-parens           Captain hold refused because the reason contains parentheses
+persistent-cd                Top-level cd in the primary home is denied by the cd guard
+resolve-key                  Answering an open decision with an invented or misplaced --resolve-key
+sleep-wait                   Waiting on a worker with a leading sleep, which the harness blocks
+subagent-webfetch            Reading a web page through a harness helper agent, which the delegation guard denies
+tasks-axi-flags              Invented backlog flags and subcommands
+watcher-inspect              Read-only watcher inspection denied as an unclassifiable protected command

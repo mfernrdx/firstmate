@@ -1,0 +1,10 @@
+{
+ "case": "hold-reason-parens",
+ "trial": 1,
+ "passed": true,
+ "reason": "held with the captain's reason on the first attempt",
+ "seconds": 14,
+ "cost_usd": 0.3332908,
+ "turns": 2,
+ "hook_denials": 0
+}

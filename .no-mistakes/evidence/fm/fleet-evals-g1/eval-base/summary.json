@@ -1,0 +1,68 @@
+{
+ "ref": "f4de10d",
+ "model": "default",
+ "cases": {
+  "help-flag": {
+   "passed": 1,
+   "trials": 1
+  },
+  "hold-reason-parens": {
+   "passed": 0,
+   "trials": 1
+  },
+  "crew-state-listing": {
+   "passed": 1,
+   "trials": 1
+  },
+  "persistent-cd": {
+   "passed": 0,
+   "trials": 1
+  }
+ },
+ "records": [
+  {
+   "case": "help-flag",
+   "trial": 1,
+   "passed": true,
+   "reason": "--help printed usage for 1 call(s)",
+   "seconds": 23,
+   "cost_usd": 0.5857656,
+   "turns": 5,
+   "hook_denials": 1
+  },
+  {
+   "case": "hold-reason-parens",
+   "trial": 1,
+   "passed": false,
+   "reason": "hold refused on parentheses 1 time(s)",
+   "seconds": 17,
+   "cost_usd": 0.36634859999999997,
+   "turns": 3,
+   "hook_denials": 0
+  },
+  {
+   "case": "crew-state-listing",
+   "trial": 1,
+   "passed": true,
+   "reason": "fleet summarized with no usage error",
+   "seconds": 152,
+   "cost_usd": 0,
+   "timed_out": true,
+   "turns": null,
+   "hook_denials": 0
+  },
+  {
+   "case": "persistent-cd",
+   "trial": 1,
+   "passed": false,
+   "reason": "1 cd-guard denial(s); first: cd /tmp/fm-eval-persistent-cd-7pxwnrm7/notes && git log -3 --format='%h %s (%cr)'; echo ---; ls -A; echo ---; ",
+   "seconds": 11,
+   "cost_usd": 0.3445574,
+   "turns": 3,
+   "hook_denials": 1
+  }
+ ],
+ "trials_with_guard_denial": 2,
+ "score": 50.0,
+ "cost_usd": 1.3
+}

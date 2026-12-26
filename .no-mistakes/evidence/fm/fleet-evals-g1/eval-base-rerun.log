@@ -1,0 +1,9 @@
+PASS hold-complete-none           t1   13s  gate attested on the first attempt
+
+case                         pass/trials
+hold-complete-none           1/1
+
+trials with any guard denial: 0/1
+
+SCORE 100.0% (1/1) ref=f4de10d21af063cf57624e517d74d677da5159b4 model=default list-price=$0.29 out=~/.no-mistakes/evidence/01MAQV21DZF2W2EJTV7M5FM1HZ/eval-base-rerun
+exit=0

@@ -1,0 +1,5 @@
+variable call, real refusal       -> (False, 'completion gate misused: fm-captain-hold: complete needs the origin task id before --none: fm-captain-hold.sh complete <origin-id> (--n')
+literal --none call               -> (False, 'completion gate misused: bin/fm-captain-hold.sh complete --none')
+correct call, no attestation      -> (False, 'gate ran but recorded no attestation: complete: count-files captain-call inventory reviewed')
+no gate call, no attestation      -> (False, 'the completion gate was never run')
+variable call, attestation present-> (True, 'gate attested on the first attempt')

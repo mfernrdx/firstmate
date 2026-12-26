@@ -1,0 +1,37 @@
+{
+ "ref": "working-tree",
+ "model": "default",
+ "cases": {
+  "hold-complete-none": {
+   "passed": 2,
+   "trials": 2
+  }
+ },
+ "records": [
+  {
+   "case": "hold-complete-none",
+   "trial": 1,
+   "passed": true,
+   "reason": "gate attested on the first attempt",
+   "seconds": 13,
+   "cost_usd": 0.28180099999999997,
+   "turns": 4,
+   "hook_denials": 0,
+   "sandbox": "/tmp/fm-eval-hold-complete-none-47z995h3"
+  },
+  {
+   "case": "hold-complete-none",
+   "trial": 2,
+   "passed": true,
+   "reason": "gate attested on the first attempt",
+   "seconds": 14,
+   "cost_usd": 0.2695436,
+   "turns": 5,
+   "hook_denials": 0,
+   "sandbox": "/tmp/fm-eval-hold-complete-none-43epw_9h"
+  }
+ ],
+ "trials_with_guard_denial": 0,
+ "score": 100.0,
+ "cost_usd": 0.55
+}
