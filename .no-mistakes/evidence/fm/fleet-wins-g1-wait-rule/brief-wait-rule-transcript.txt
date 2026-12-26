@@ -1,0 +1,25 @@
+== mate-x: rule numbers in '# Rules': | rule-8 wait lines: 0
+== scout-x: rule numbers in '# Rules': 1. 2. 3. 4. 5. 6. 7. 8. | rule-8 wait lines: 1
+== ship-direct-PR: rule numbers in '# Rules': 1. 2. 3. 4. 5. 6. 7. 8. | rule-8 wait lines: 1
+== ship-herdr: rule numbers in '# Rules': 1. 2. 3. 4. 5. 6. 7. 8. | rule-8 wait lines: 1
+== ship-local-only: rule numbers in '# Rules': 1. 2. 3. 4. 5. 6. 7. 8. | rule-8 wait lines: 1
+== ship-no-mistakes-slim: rule numbers in '# Rules': 1. 2. 3. 4. 5. 6. 7. 8. | rule-8 wait lines: 1
+== ship-no-mistakes: rule numbers in '# Rules': 1. 2. 3. 4. 5. 6. 7. 8. | rule-8 wait lines: 1
+
+=== ship (direct-PR) brief, rule 7 end -> rule 8 -> next section
+   the daemon accepts `respond` immediately and runs the round in the background, so a killed or
+   timed-out call was only waiting for a read while the run kept working.
+8. Wait on a long-running command you started without a `sleep` loop.
+   Start it with your harness's background-run facility when it has one and continue when its completion notice arrives; otherwise block on it in one call, up to your harness's command limit.
+   Each `sleep N` then check is a separate model turn and overshoots the finish by up to N seconds.
+   When polling is the only way to observe something you did not start, run one bounded `until` loop inside a single call rather than a new call per check.
+
+# Firstmate instruction inbox
+
+=== scout brief, rule 8 -> next section
+8. Wait on a long-running command you started without a `sleep` loop.
+   Start it with your harness's background-run facility when it has one and continue when its completion notice arrives; otherwise block on it in one call, up to your harness's command limit.
+   Each `sleep N` then check is a separate model turn and overshoots the finish by up to N seconds.
+   When polling is the only way to observe something you did not start, run one bounded `until` loop inside a single call rather than a new call per check.
+
+# Firstmate instruction inbox
