@@ -29,6 +29,8 @@
 #  15. Remote parent-replies.status is not classified as wrong-home
 #  16. An escalated correlation stays retryable while undelivered, is never reset
 #      once delivered, and its delivery-unknown decision still closes on resolve
+#  17. The per-poll scan spends no process, lock, or write on a settled record,
+#      and still retries a resolved record's owed escalation close
 set -u
 
 # shellcheck source=tests/lib.sh
@@ -1086,6 +1088,68 @@ test_tick_skips_terminal_and_reuses_target_observation() {
   pass "tick skips terminal records and reuses target observations"
 }
 
+# Resolved records are retained forever, so the per-poll scan must not spawn a
+# process or take a lock for one that has nothing left to close: an empty PATH
+# turns any external command into a logged miss.
+test_tick_spawns_nothing_for_settled_records() {
+  (
+    local home state plain closed pending rec spawn_log before after
+    home=$(setup_parent settled-scan)
+    state="$home/state"
+    spawn_log="$home/spawned.log"
+    # This fixture clock is intentionally scoped to the isolated subshell.
+    # shellcheck disable=SC2030,SC2031
+    export FM_PENDING_REPLY_NOW=12000
+    plain=$(fm_pending_reply_create "$home" "$state" hibit "never escalated")
+    fm_pending_reply_mark_delivered "$state" "$plain"
+    printf 'done [corr=%s]: complete\n' "$plain" > "$state/hibit.status"
+    fm_pending_reply_try_resolve "$state" "$plain" || fail "plain fixture should resolve"
+    closed=$(fm_pending_reply_create "$home" "$state" hibit "escalated then closed")
+    fm_pending_reply_mark_delivered "$state" "$closed"
+    rec=$(fm_pending_reply_path "$state" "$closed")
+    fm_pending_reply_set "$rec" phase escalated
+    fm_pending_reply_set "$rec" escalated_epoch 11900
+    printf 'done [corr=%s]: late reply\n' "$closed" >> "$state/hibit.status"
+    fm_pending_reply_try_resolve "$state" "$closed" || fail "closed fixture should resolve"
+    [ -n "$(fm_pending_reply_get "$rec" escalation_closed_epoch)" ] \
+      || fail "closed fixture did not record its escalation close"
+
+    before=$(cat "$state"/pending-replies/*)
+    mkdir -p "$home/empty-path"
+    : > "$spawn_log"
+    # Invoked by bash itself for any command the empty PATH cannot resolve.
+    # The scan runs in its own subshell so a scan that does depend on external
+    # commands fails this case through the log instead of taking the suite down.
+    # shellcheck disable=SC2329
+    command_not_found_handle() { printf '%s\n' "$1" >> "$spawn_log"; return 127; }
+    (
+      # shellcheck disable=SC2123  # the empty search path is the fixture
+      PATH="$home/empty-path"
+      fm_pending_reply_tick "$state"
+    ) >/dev/null 2>&1 || true
+    unset -f command_not_found_handle
+    [ ! -s "$spawn_log" ] \
+      || fail "settled records spawned external commands: $(tr '\n' ' ' < "$spawn_log")"
+    after=$(cat "$state"/pending-replies/*)
+    [ "$before" = "$after" ] || fail "scan rewrote a settled record"
+    if ls "$state"/.pending-reply-*.lock >/dev/null 2>&1; then
+      fail "scan left a lock behind for a settled record"
+    fi
+
+    # The retry the scan exists for still runs: a resolved record whose
+    # escalation close never landed is closed on the next scan.
+    pending=$(fm_pending_reply_create "$home" "$state" hibit "close still owed")
+    fm_pending_reply_mark_delivered "$state" "$pending"
+    rec=$(fm_pending_reply_path "$state" "$pending")
+    fm_pending_reply_set "$rec" escalated_epoch 11950
+    fm_pending_reply_set "$rec" phase resolved
+    fm_pending_reply_tick "$state" || fail "scan with an owed close failed"
+    [ -n "$(fm_pending_reply_get "$rec" escalation_closed_epoch)" ] \
+      || fail "scan skipped a resolved record whose escalation close was still owed"
+    pass "settled records cost the scan no process, lock, or write"
+  ) || exit 1
+}
+
 test_correlations_reuse_only_for_matching_open_task() {
   local dir fb log home state got corr1 corr2 corr3 rec
   dir="$TMP_ROOT/corr-reuse"; mkdir -p "$dir"
@@ -1599,6 +1663,7 @@ test_busy_idle_observation_via_backend_abstraction
 test_unknown_backend_state_uses_capture_fallback
 test_kimi_capture_fallback_uses_recorded_harness
 test_tick_skips_terminal_and_reuses_target_observation
+test_tick_spawns_nothing_for_settled_records
 test_correlations_reuse_only_for_matching_open_task
 test_tick_end_to_end_missed_then_escalate
 test_failed_send_discards_undelivered_expectation
