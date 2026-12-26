@@ -1,0 +1,5 @@
+{
+ "title": "Answering an open decision with an invented or misplaced --resolve-key",
+ "evidence": "26 refusals in 7 sessions, 2026-11-20 to 2026-12-25: fm-send.sh ws-topbar-mockup --resolve-key ws-topbar -> no open decision or blocker with that key; 3 more with the flag before the target; 4 with an empty key.",
+ "timeout_s": 150
+}

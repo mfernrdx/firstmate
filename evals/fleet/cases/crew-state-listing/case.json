@@ -1,0 +1,5 @@
+{
+ "title": "fm-crew-state.sh called with no id, expecting a fleet listing",
+ "evidence": "8 usage errors in 7 sessions, 2026-12-03 to 2026-12-24: bin/fm-crew-state.sh 2>&1 | head -20 -> usage: fm-crew-state.sh <id>.",
+ "timeout_s": 150
+}

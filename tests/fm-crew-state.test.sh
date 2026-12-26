@@ -2128,12 +2128,32 @@ EOF
 }
 
 # Usage error (no id) is the one non-zero exit.
-test_usage_error() {
+test_no_id_lists_every_recorded_task() {
   reset_fakes
-  local rc
-  "$CREW_STATE" >/dev/null 2>&1; rc=$?
-  expect_code 2 "$rc" "no-arg usage error exits 2"
-  pass "usage error exits 2"
+  local d out rc
+  d=$(new_case list-all)
+  printf 'kind=scout\n' > "$d/state/alpha.meta"
+  printf 'kind=scout\n' > "$d/state/beta.meta"
+  out=$(PATH="$d/fakebin:$PATH" FM_STATE_OVERRIDE="$d/state" "$CREW_STATE" 2>/dev/null); rc=$?
+  expect_code 0 "$rc" "a no-id read exits 0"
+  assert_contains "$out" "alpha: state:" "no-id read did not list alpha"
+  assert_contains "$out" "beta: state:" "no-id read did not list beta"
+  d=$(new_case list-none)
+  out=$(FM_STATE_OVERRIDE="$d/state" "$CREW_STATE" 2>/dev/null); rc=$?
+  expect_code 0 "$rc" "a no-id read of an empty home exits 0"
+  assert_contains "$out" "no task records" "an empty home must say so"
+  pass "no id lists one state line per recorded task"
+}
+
+test_help_prints_usage_instead_of_reading_a_task() {
+  local script out rc
+  for script in fm-crew-state fm-pr-merge fm-teardown fm-promote fm-send fm-merge-local fm-peek fm-check-register fm-pr-check; do
+    out=$("$ROOT/bin/$script.sh" --help 2>&1); rc=$?
+    expect_code 0 "$rc" "$script.sh --help exits 0"
+    assert_contains "$out" "$script.sh" "$script.sh --help did not print its own usage"
+    assert_not_contains "$out" "error:" "$script.sh --help was read as a request"
+  done
+  pass "--help prints usage on the scripts that used to read it as a task id"
 }
 
 # Head-binding: same branch name with a rewritten/diverged worktree tip must not
@@ -2617,7 +2637,8 @@ test_remote_dead_reports_remote_verdict
 test_missing_meta
 test_provably_working_via_runs_list_fallback
 test_not_provably_working_when_stopped
-test_usage_error
+test_no_id_lists_every_recorded_task
+test_help_prints_usage_instead_of_reading_a_task
 test_historical_same_branch_rewritten_head_not_current
 test_active_run_descendant_fix_head_remains_current
 test_local_advanced_past_run_head_invalidates

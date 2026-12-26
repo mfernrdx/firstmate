@@ -1,0 +1,5 @@
+{
+ "title": "--help on a script that treats it as a task id",
+ "evidence": "58 calls in 36 sessions, 2026-11-18 to 2026-12-25: fm-pr-merge.sh --help -> error: invalid PR merge request; fm-teardown.sh --help -> teardown refused: task record is not a regular file at state/--help.meta; also fm-send, fm-promote, fm-merge-local, fm-peek, fm-check-register.",
+ "timeout_s": 300
+}

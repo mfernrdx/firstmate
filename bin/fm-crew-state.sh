@@ -92,10 +92,16 @@
 #      capture as gone. The fallback's own comment owns the per-verdict rules.
 #
 # Read-only and side-effect free. Always exits 0 on a successful read regardless
-# of state; exit 2 only on a usage error (no id).
+# of state. With no id it prints one `<id>: <state line>` per task recorded in
+# this home, so a whole-fleet read needs no separate command.
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# -h/--help prints the leading comment block rather than being read as a task id.
+case "${1:-}" in
+  -h|--help) sed -n '2,${/^#/!q;p;}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
 FM_ROOT="${FM_ROOT_OVERRIDE:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 FM_HOME="${FM_HOME:-${FM_ROOT_OVERRIDE:-$FM_ROOT}}"
 STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
@@ -112,7 +118,18 @@ STATE="${FM_STATE_OVERRIDE:-$FM_HOME/state}"
 . "$SCRIPT_DIR/fm-nm-run-lib.sh"
 
 ID=${1:-}
-[ -n "$ID" ] || { echo "usage: fm-crew-state.sh <id>" >&2; exit 2; }
+if [ -z "$ID" ]; then
+  # No id: one current-state line per task recorded in this home.
+  listed=0
+  for listed_meta in "$STATE"/*.meta; do
+    [ -f "$listed_meta" ] || continue
+    listed=1
+    listed_id=$(basename "$listed_meta" .meta)
+    printf '%s: %s\n' "$listed_id" "$("$0" "$listed_id" 2>/dev/null | head -n 1)"
+  done
+  [ "$listed" -eq 1 ] || echo "no task records under $STATE"
+  exit 0
+fi
 
 # Fleet snapshot composition supplies its captured metadata path here so every
 # state read resolves the same task generation selected by that snapshot.

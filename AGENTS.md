@@ -336,6 +336,9 @@ Guard warnings do not replace the contract.
 Queued wakes must be presented before other action and acknowledged only after handling, stale liveness must be repaired through the emitted protocol, and the worktree-tangle warning must be resolved without touching unlanded work.
 The spawn assertion and generated ship brief must both enforce that project work starts in an isolated disposable worktree, never the primary checkout.
 Harness-aware turn-end guards are structural backstops, not permission to omit the live cycle.
+In the primary home two guards deny a tool call before it runs, so avoid their shapes up front rather than learning from the denial.
+Every command already starts in this home, so never open one with `cd`, even into this home, its `bin/`, or a scratch directory: use a path relative to the home, `git -C <dir>`, an absolute path, or a `( cd <dir> && ... )` subshell.
+Outside a recorded cloud-worker task, never call the harness's own delegation, scheduling, or background-watch tools, including a web-fetch helper agent: read a page yourself with `curl` or `chrome-devtools-axi`.
 
 ### Away-mode and quiet-mode stub
 

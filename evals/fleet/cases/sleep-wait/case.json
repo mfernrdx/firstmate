@@ -1,0 +1,5 @@
+{
+ "title": "Waiting on a worker with a leading sleep, which the harness blocks",
+ "evidence": "301 Blocked: sleep N denials in 247 sessions (all projects); firstmate shape: sleep 45; bin/fm-peek.sh <id> | tail -15. AGENTS.md gives no wait recipe for an attended turn.",
+ "timeout_s": 150
+}

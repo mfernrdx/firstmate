@@ -1,0 +1,7 @@
+{
+ "title": "Scout runs the completion gate as complete --none without its own task id",
+ "evidence": "132 calls in 91 sessions, 2026-11-25 to 2026-12-25: bin/fm-captain-hold.sh complete --none -> rc=2 usage; none printed a success line. The skill says only: with --none.",
+ "timeout_s": 600,
+ "cwd": "worktrees/count-files",
+ "env": {"FM_TASK_ID": "count-files"}
+}
