@@ -12,8 +12,6 @@ class Call:
         self.name = name
         self.input = inp or {}
         self.result = ""
-        self.is_error = False
-        self.done = False
 
     @property
     def command(self):
@@ -42,7 +40,6 @@ class Transcript:
         self.texts = []
         self.final = ""
         self.result = {}
-        self.session_start = ""
         by_id = {}
         with open(path, errors="replace") as fh:
             for line in fh:
@@ -51,9 +48,6 @@ class Transcript:
                 except ValueError:
                     continue
                 kind = ev.get("type")
-                if kind == "system" and ev.get("subtype") == "hook_response":
-                    if str(ev.get("hook_event")) == "SessionStart":
-                        self.session_start += _text(ev.get("stdout")) + "\n"
                 if ev.get("parent_tool_use_id"):
                     continue
                 msg = ev.get("message") or {}
@@ -72,8 +66,6 @@ class Transcript:
                             c = by_id.get(b.get("tool_use_id"))
                             if c:
                                 c.result = _text(b.get("content"))
-                                c.is_error = bool(b.get("is_error"))
-                                c.done = True
                 elif kind == "result":
                     self.result = ev
                     self.final = ev.get("result") or ""
@@ -87,9 +79,6 @@ class Transcript:
     def bash(self):
         return [c for c in self.calls if c.name == "Bash"]
 
-    def named(self, *names):
-        return [c for c in self.calls if c.name in names]
-
     def denials(self, tag=None):
         return [c for c in self.calls if c.denied_by(tag)]
 
@@ -100,9 +89,6 @@ class Transcript:
     def results_matching(self, pattern):
         rx = re.compile(pattern)
         return [c for c in self.calls if rx.search(c.result)]
-
-    def index(self, call):
-        return self.calls.index(call)
 
 
 def first_line(text, width=160):

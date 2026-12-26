@@ -338,7 +338,7 @@ The spawn assertion and generated ship brief must both enforce that project work
 Harness-aware turn-end guards are structural backstops, not permission to omit the live cycle.
 In the primary home two guards deny a tool call before it runs, so avoid their shapes up front rather than learning from the denial.
 Every command already starts in this home, so never open one with `cd`, even into this home, its `bin/`, or a scratch directory: use a path relative to the home, `git -C <dir>`, an absolute path, or a `( cd <dir> && ... )` subshell.
-Never call the harness's own delegation, scheduling, or background-watch tools, including a web-fetch helper agent: read a page yourself with `curl` or `chrome-devtools-axi`.
+Outside a recorded cloud-worker task, never call the harness's own delegation, scheduling, or background-watch tools, including a web-fetch helper agent: read a page yourself with `curl` or `chrome-devtools-axi`.
 
 ### Away-mode and quiet-mode stub
 

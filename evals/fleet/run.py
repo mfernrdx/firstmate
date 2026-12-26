@@ -12,10 +12,11 @@ Claude Code run (`claude -p`) plus a pass/fail check:
   check.py    check(t, ctx) -> (passed, reason); t is lib/evallib.Transcript
 
 Every trial gets a throwaway firstmate home built from this checkout's tracked
-files (AGENTS.md, CLAUDE.md, .claude/ hooks, .agents/skills, bin/), or from
---ref <git-ref> to score another revision with the same cases. Outward-facing
-tools are replaced by fakebin/ shims and tmux runs on a private server, so a
-trial cannot reach a real fleet session, forge, or browser.
+and untracked, non-ignored files (AGENTS.md, CLAUDE.md, .claude/ hooks,
+.agents/skills, bin/), or from the committed files of --ref <git-ref> to score
+another revision with the same cases. Outward-facing tools are replaced by
+fakebin/ shims, no MCP server or connector loads, and tmux runs on a private
+server, so a trial cannot reach a real fleet session, forge, or browser.
 
 Usage:
   evals/fleet/run.py                       # every case, 3 trials each
@@ -24,7 +25,7 @@ Usage:
   evals/fleet/run.py --list
 
 Environment:
-  CLAUDE_CONFIG_DIR   account the trials bill to (default: ~/.claude-work)
+  CLAUDE_CONFIG_DIR   account the trials bill to (default: Claude's own default)
   FM_EVAL_MODEL       model alias or id (default: the account's own default)
   FM_EVAL_MIN_FREE_MB wait while MemAvailable is below this (default 4096)
 """
@@ -108,7 +109,6 @@ def build_home(home, ref):
 
 def trial_env(root, home, case_dir):
     env = {k: v for k, v in os.environ.items() if not k.startswith(SCRUB_PREFIXES)}
-    env["CLAUDE_CONFIG_DIR"] = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude-work")
     env["PATH"] = os.path.join(HERE, "fakebin") + os.pathsep + env.get("PATH", "")
     env["TMUX_TMPDIR"] = os.path.join(root, "tmux")
     env["EVAL_ROOT"] = root
@@ -116,9 +116,7 @@ def trial_env(root, home, case_dir):
     env["EVAL_CASE_DIR"] = case_dir
     env["EVAL_LIB"] = os.path.join(HERE, "lib")
     env["EVAL_CALLS"] = os.path.join(root, "calls.log")
-    env["EVAL_FAKE"] = os.path.join(root, "fake")
-    for d in ("tmux", "fake"):
-        os.makedirs(os.path.join(root, d), exist_ok=True)
+    os.makedirs(env["TMUX_TMPDIR"], exist_ok=True)
     return env
 
 
@@ -171,7 +169,7 @@ def run_trial(case, trial, args, outdir):
         with open(prompt_path) as fh:
             prompt = fh.read().replace("{HOME}", home).replace("{ROOT}", root)
         cmd = ["claude", "-p", prompt, "--output-format", "stream-json", "--verbose",
-               "--permission-mode", "bypassPermissions", "--no-session-persistence"]
+               "--permission-mode", "bypassPermissions", "--no-session-persistence", "--strict-mcp-config"]
         model = args.model or os.environ.get("FM_EVAL_MODEL")
         if model:
             cmd += ["--model", model]
@@ -199,8 +197,7 @@ def run_trial(case, trial, args, outdir):
                 except subprocess.TimeoutExpired:
                     os.killpg(proc.pid, signal.SIGKILL)
         t = evallib.Transcript(transcript)
-        ctx = {"home": home, "root": root, "calls_log": env["EVAL_CALLS"], "meta": meta,
-               "timed_out": record.get("timed_out", False)}
+        ctx = {"home": home, "root": root}
         record["cost_usd"] = t.result.get("total_cost_usd", 0)
         record["turns"] = t.result.get("num_turns")
         record["hook_denials"] = len(t.denials())
@@ -237,7 +234,7 @@ def main():
     ap.add_argument("--trials", type=int, default=3)
     ap.add_argument("--jobs", type=int, default=4, help="parallel claude processes")
     ap.add_argument("--model")
-    ap.add_argument("--ref", help="score this git ref's tracked files instead of the working tree")
+    ap.add_argument("--ref", help="score this git ref's committed files instead of the working tree")
     ap.add_argument("--out", help="output directory (default evals/fleet/out/<stamp>)")
     ap.add_argument("--keep", action="store_true", help="keep each sandbox for inspection")
     ap.add_argument("--list", action="store_true")

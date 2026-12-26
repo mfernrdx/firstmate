@@ -1636,9 +1636,10 @@ command_complete() {
   local origin=${1:-} meta previous='' supplied='' keys='' entry key status_file open raw_open has_meta=0 transfer_rc resolved
   local resolved_how attested_by_prefix=''
   case "$origin" in
-    ''|-*)
+    ''|-h|--help) usage >&2; exit 2 ;;
+    -*)
       printf 'fm-captain-hold: complete needs the origin task id before %s: fm-captain-hold.sh complete <origin-id> (--none | <task-id>...)%s\n' \
-        "${origin:---none}" "${FM_TASK_ID:+ - this task is $FM_TASK_ID}" >&2
+        "$origin" "${FM_TASK_ID:+ - this task is $FM_TASK_ID}" >&2
       exit 2
       ;;
   esac
