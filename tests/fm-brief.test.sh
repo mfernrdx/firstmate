@@ -868,6 +868,31 @@ ROWS
 }
 
 # Scout and secondmate paths still scaffold well-formed briefs.
+# Every worker brief tells the worker how to wait on its own long command:
+# sleep-and-check loops were the largest single source of tool-call waiting.
+test_ship_and_scout_carry_the_wait_rule() {
+  local id brief
+  for id in brief-wait-ship brief-wait-scout; do
+    case "$id" in
+      *-ship) FM_HOME="$BRIEF_HOME" "$ROOT/bin/fm-brief.sh" "$id" alpha --mode direct-PR >/dev/null 2>&1 ;;
+      *) FM_HOME="$BRIEF_HOME" "$ROOT/bin/fm-brief.sh" "$id" alpha --scout >/dev/null 2>&1 ;;
+    esac
+    brief="$BRIEF_HOME/data/$id/brief.md"
+    assert_present "$brief" "$id: brief was not scaffolded"
+    # shellcheck disable=SC2016 # The backticks are literal brief text.
+    assert_grep '8. Wait on a long-running command you started without a `sleep` loop.' "$brief" \
+      "$id: brief is missing the wait rule"
+    assert_grep "background-run facility" "$brief" "$id: wait rule must name the background-run path"
+    [ "$(grep -c '^8\. ' "$brief")" -eq 1 ] || fail "$id: brief must number exactly one rule 8"
+  done
+  FM_SECONDMATE_CHARTER='Supervise the alpha domain.' \
+    FM_HOME="$BRIEF_HOME" "$ROOT/bin/fm-brief.sh" brief-wait-mate --secondmate alpha >/dev/null 2>&1 \
+    || fail "secondmate charter scaffold exited non-zero"
+  assert_no_grep "8. Wait on a long-running command" "$BRIEF_HOME/data/brief-wait-mate/brief.md" \
+    "a secondmate charter is not a worker brief and must not carry worker rule 8"
+  pass "fm-brief.sh: ship and scout briefs carry the wait rule, charters do not"
+}
+
 test_scout_and_secondmate_scaffold() {
   local brief
   FM_HOME="$BRIEF_HOME" "$ROOT/bin/fm-brief.sh" brief-scout-q6 alpha --scout >/dev/null 2>&1 \
@@ -938,5 +963,6 @@ test_secondmate_marked_request_reporting_contract
 test_secondmate_directory_paths_are_absolute_and_output_is_stable
 test_pause_verb_override_renders_all_brief_scaffolds
 test_scout_and_secondmate_load_decision_hold_policy
+test_ship_and_scout_carry_the_wait_rule
 test_scout_and_secondmate_scaffold
 test_scout_lavish_line_follows_presentation_floor
