@@ -580,6 +580,9 @@ fm_pending_reply_line_resolves() {  # <line> <corr_id>
 fm_pending_reply_find_resolve_line() {  # <status-file> <corr_id>
   local status_file=$1 corr=$2 line
   [ -f "$status_file" ] || return 0
+  # A resolving line must carry the token, so one fixed-string search rules out
+  # a log that never mentions it without reading that log line by line in bash.
+  grep -Fq -- "$(fm_pending_reply_corr_token "$corr")" "$status_file" 2>/dev/null || return 0
   while IFS= read -r line || [ -n "$line" ]; do
     [ -n "$line" ] || continue
     if fm_pending_reply_line_resolves "$line" "$corr"; then
@@ -1439,6 +1442,11 @@ _fm_pending_reply_scan_fields() {  # <record-path>
   _FM_PENDING_REPLY_SCAN_PHASE=''
   _FM_PENDING_REPLY_SCAN_ESCALATED=''
   _FM_PENDING_REPLY_SCAN_CLOSED=''
+  _FM_PENDING_REPLY_SCAN_DELIVERED=''
+  _FM_PENDING_REPLY_SCAN_PARENT_STATUS=''
+  _FM_PENDING_REPLY_SCAN_PARENT_SIG=''
+  _FM_PENDING_REPLY_SCAN_WRONG_HITS=''
+  _FM_PENDING_REPLY_SCAN_WRONG_SIG=''
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       corr_id=*) _FM_PENDING_REPLY_SCAN_CORR=${line#corr_id=} ;;
@@ -1446,8 +1454,70 @@ _fm_pending_reply_scan_fields() {  # <record-path>
       phase=*) _FM_PENDING_REPLY_SCAN_PHASE=${line#phase=} ;;
       escalated_epoch=*) _FM_PENDING_REPLY_SCAN_ESCALATED=${line#escalated_epoch=} ;;
       escalation_closed_epoch=*) _FM_PENDING_REPLY_SCAN_CLOSED=${line#escalation_closed_epoch=} ;;
+      delivered_epoch=*) _FM_PENDING_REPLY_SCAN_DELIVERED=${line#delivered_epoch=} ;;
+      parent_status=*) _FM_PENDING_REPLY_SCAN_PARENT_STATUS=${line#parent_status=} ;;
+      parent_status_scan_signature=*) _FM_PENDING_REPLY_SCAN_PARENT_SIG=${line#parent_status_scan_signature=} ;;
+      wrong_home_hits=*) _FM_PENDING_REPLY_SCAN_WRONG_HITS=${line#wrong_home_hits=} ;;
+      wrong_home_scan_signature=*) _FM_PENDING_REPLY_SCAN_WRONG_SIG=${line#wrong_home_scan_signature=} ;;
     esac
   done 2>/dev/null < "$1"
+  return 0
+}
+
+# One signature per path per poll: every record of one mate shares the same
+# parent status file and the same mate-home status set, so the scan computes
+# each once and compares it against what each record last scanned.
+# <kind> is file (fm_pending_reply_file_signature) or set
+# (fm_pending_reply_status_set_signature). The result is left in
+# _FM_PENDING_REPLY_SIG; the memo arrays belong to fm_pending_reply_tick.
+_fm_pending_reply_tick_signature() {  # <file|set> <path>
+  local key="$1:$2" i
+  for ((i = 0; i < ${#_fm_pending_reply_sig_keys[@]}; i++)); do
+    if [ "${_fm_pending_reply_sig_keys[$i]}" = "$key" ]; then
+      _FM_PENDING_REPLY_SIG=${_fm_pending_reply_sig_values[$i]}
+      return 0
+    fi
+  done
+  case "$1" in
+    file) _FM_PENDING_REPLY_SIG=$(fm_pending_reply_file_signature "$2") ;;
+    *) _FM_PENDING_REPLY_SIG=$(fm_pending_reply_status_set_signature "$2") ;;
+  esac
+  _fm_pending_reply_sig_keys+=("$key")
+  _fm_pending_reply_sig_values+=("$_FM_PENDING_REPLY_SIG")
+}
+
+# 0 when a delivered, escalated record provably has nothing new to read this
+# poll. An escalated record is retained until a correlated report arrives, so
+# it is rescanned on every poll for as long as it stays unanswered. Each
+# condition below is the no-change exit of one of the locked passes the scan
+# would otherwise run for it, read from the fields
+# _fm_pending_reply_scan_fields just loaded:
+#   - no delivery sidecar is left to clear (reconcile_delivery);
+#   - the parent status file is unchanged since this record last scanned it
+#     (try_resolve);
+#   - the mate home's status set is unchanged since this record last scanned
+#     it, and that scan sighted no correlated line (detect_wrong_home, and the
+#     same-basename restatement copy, which reads one file of that same set).
+# Anything else returns 1 and takes the full locked path. A status write that
+# lands later in the same poll is read on the next one, because a record's
+# stored signatures advance only when a real scan runs.
+_fm_pending_reply_escalated_unchanged() {  # <state-dir> <corr_id> <task_id>
+  local state=$1 corr=$2 task_id=$3 marker meta sm_home
+  marker=$(fm_pending_reply_delivery_confirmation_path "$state" "$corr")
+  [ ! -e "$marker" ] && [ ! -L "$marker" ] || return 1
+  [ -n "$_FM_PENDING_REPLY_SCAN_PARENT_STATUS" ] || return 1
+  _fm_pending_reply_tick_signature file "$_FM_PENDING_REPLY_SCAN_PARENT_STATUS"
+  [ "$_FM_PENDING_REPLY_SIG" = "$_FM_PENDING_REPLY_SCAN_PARENT_SIG" ] || return 1
+  meta="$state/${task_id}.meta"
+  [ -f "$meta" ] || return 0
+  sm_home=$(fm_meta_get "$meta" home)
+  [ -n "$sm_home" ] && [ -d "$sm_home" ] || return 0
+  # A remote route's parent-replies.status is left out of the wrong-home scan,
+  # so that scan says nothing about a mate whose own status file bears the name.
+  [ "$task_id" != parent-replies ] || return 1
+  case "$_FM_PENDING_REPLY_SCAN_WRONG_HITS" in ''|0) ;; *) return 1 ;; esac
+  _fm_pending_reply_tick_signature set "$sm_home/state"
+  [ "$_FM_PENDING_REPLY_SIG" = "$_FM_PENDING_REPLY_SCAN_WRONG_SIG" ] || return 1
   return 0
 }
 
@@ -1458,6 +1528,8 @@ fm_pending_reply_tick() {  # <state-dir>
   local state=$1 dir rec corr task_id phase delivered meta backend target label busy sm_home harness remote_host
   local observation observation_task found i
   local -a observation_tasks=() observation_values=()
+  local -a _fm_pending_reply_sig_keys=() _fm_pending_reply_sig_values=()
+  local _FM_PENDING_REPLY_SIG=''
   dir=$(fm_pending_reply_dir "$state")
   [ -d "$dir" ] || return 0
   for rec in "$dir"/*; do
@@ -1479,6 +1551,10 @@ fm_pending_reply_tick() {  # <state-dir>
       if [ -n "$_FM_PENDING_REPLY_SCAN_ESCALATED" ] && [ -z "$_FM_PENDING_REPLY_SCAN_CLOSED" ]; then
         fm_pending_reply_close_escalation "$state" "$corr" || true
       fi
+      continue
+    fi
+    if [ "$phase" = escalated ] && [ -n "$_FM_PENDING_REPLY_SCAN_DELIVERED" ] \
+      && _fm_pending_reply_escalated_unchanged "$state" "$corr" "$task_id"; then
       continue
     fi
     fm_pending_reply_reconcile_delivery "$state" "$corr" || true
